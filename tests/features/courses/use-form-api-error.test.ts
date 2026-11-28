@@ -6,7 +6,7 @@ import {
   ApiErrorCode,
   isDuplicateError,
   useFormApiError,
-} from "@/shared/lib/api-error";
+} from "@/features/courses/hooks/use-form-api-error";
 
 describe("ApiErrorCode enum", () => {
   it("defines standard backend error codes", () => {

@@ -8,7 +8,7 @@ import {
   CreateCourseFormSchema,
   CreateCourseRequestSchema,
 } from "@/features/courses/schema/course";
-import { useFormApiError } from "@/shared/lib/api-error";
+import { useFormApiError } from "@/features/courses/hooks/use-form-api-error";
 import type { CreateCourseFormInput } from "@/features/courses/schema/course";
 
 export function useCreateCourseController(curriculumID: number) {
