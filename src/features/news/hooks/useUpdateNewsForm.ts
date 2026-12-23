@@ -31,18 +31,6 @@ const formValues = (news: INews): UpdateNewsInputs => ({
   newsCategoryId: news.category?.id ?? 0,
   detail: news.detail,
   thumbnail: news.thumbnailURL ?? "",
-  thumbnailImage:
-    news.images?.find((image) => image.imageType === "THUMBNAIL")?.imageUrl ??
-    news.thumbnailURL ??
-    undefined,
-  thumbnailFocalPointX:
-    news.images?.find((image) => image.imageType === "THUMBNAIL")?.focalPointX ??
-    news.thumbnailFocalPointX ??
-    50,
-  thumbnailFocalPointY:
-    news.images?.find((image) => image.imageType === "THUMBNAIL")?.focalPointY ??
-    news.thumbnailFocalPointY ??
-    50,
   cardFocalPointX:
     news.images?.find((image) => image.imageType === "CARD")?.focalPointX ??
     news.cardFocalPointX ??
@@ -61,7 +49,6 @@ export function useUpdateNewsForm(news: INews) {
   const [isEdit, setIsEdit] = useState(false);
   const [confirmModal, setConfirmModal] = useState<ConfirmModalProps | null>(null);
   const [croppingFile, setCroppingFile] = useState<File | null>(null);
-  const [cropTarget, setCropTarget] = useState<"card" | "thumbnail">("card");
   const [selectedAssets, setSelectedAssets] = useState<NewsAsset[]>(() => savedAssets(news));
   const [assetsError, setAssetsError] = useState("");
   const [draggedItemIndex, setDraggedItemIndex] = useState<number | null>(null);
@@ -79,7 +66,6 @@ export function useUpdateNewsForm(news: INews) {
   });
 
   const thumbnail = watch("thumbnail");
-  const thumbnailImage = watch("thumbnailImage");
   const isPending = mutation.isPending;
   const originalAssets = savedAssets(savedNews);
   const assetsChanged =
@@ -137,20 +123,11 @@ export function useUpdateNewsForm(news: INews) {
       ...(changed.newsCategoryId !== undefined && { newsCategoryId: data.newsCategoryId }),
       ...(changed.detail !== undefined && { detail: data.detail }),
       ...(changed.thumbnail instanceof File && { thumbnail: data.thumbnail }),
-      ...(changed.thumbnailImage instanceof File && {
-        thumbnailImage: data.thumbnailImage,
-      }),
       ...(changed.startDate !== undefined && {
         eventStartAt: dayjs(data.startDate).toISOString(),
       }),
       ...(changed.dueDate !== undefined && {
         eventEndAt: data.dueDate ? dayjs(data.dueDate).toISOString() : null,
-      }),
-      ...(changed.thumbnailFocalPointX !== undefined && {
-        thumbnailFocalPointX: data.thumbnailFocalPointX,
-      }),
-      ...(changed.thumbnailFocalPointY !== undefined && {
-        thumbnailFocalPointY: data.thumbnailFocalPointY,
       }),
       ...(changed.cardFocalPointX !== undefined && {
         cardFocalPointX: data.cardFocalPointX,
@@ -204,18 +181,10 @@ export function useUpdateNewsForm(news: INews) {
     file: File,
     focalPoint?: { x: number; y: number },
   ) => {
-    if (cropTarget === "card") {
-      setValue("thumbnail", file, { shouldDirty: true, shouldValidate: true });
-      if (focalPoint) {
-        setValue("cardFocalPointX", focalPoint.x, { shouldDirty: true });
-        setValue("cardFocalPointY", focalPoint.y, { shouldDirty: true });
-      }
-    } else {
-      setValue("thumbnailImage", file, { shouldDirty: true, shouldValidate: true });
-      if (focalPoint) {
-        setValue("thumbnailFocalPointX", focalPoint.x, { shouldDirty: true, shouldValidate: true });
-        setValue("thumbnailFocalPointY", focalPoint.y, { shouldDirty: true, shouldValidate: true });
-      }
+    setValue("thumbnail", file, { shouldDirty: true, shouldValidate: true });
+    if (focalPoint) {
+      setValue("cardFocalPointX", focalPoint.x, { shouldDirty: true });
+      setValue("cardFocalPointY", focalPoint.y, { shouldDirty: true });
     }
     setCroppingFile(null);
   };
@@ -245,16 +214,14 @@ export function useUpdateNewsForm(news: INews) {
     draggedItemIndex,
     dragOverItemIndex,
     thumbnail,
-    thumbnailImage,
     disabled: !isEdit || isPending,
     isPending,
     isError: mutation.isError,
     clearError: mutation.reset,
     submit,
-    handleFileSelection: (file: File, target: "card" | "thumbnail") => {
+    handleFileSelection: (file: File) => {
       if (isPending) return;
       setCroppingFile(file);
-      setCropTarget(target);
     },
     handleCropComplete,
     addAssets: (files: File[]) => {
