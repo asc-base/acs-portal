@@ -405,7 +405,7 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
                         inputValue={field.value}
                         onChange={(_, value) => field.onChange(typeof value === "string" ? value : "")}
                         onInputChange={(_, value) => field.onChange(value)}
-                        renderInput={(params) => <TextField {...params} label="Tech Stack"/>}
+                        renderInput={(params) => <TextField {...params} label="Tech Stack" />}
                       />
                     )}
                   />
@@ -544,7 +544,7 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
 
       <div className="flex flex-row justify-end gap-x-4">
         <Button
-          type="submit"
+          type="button"
           variant="outlined"
           color="primary"
           size="medium"
