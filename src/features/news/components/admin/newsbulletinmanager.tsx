@@ -11,7 +11,7 @@ export function NewsBulletinManager({ type }: { type: "HIGHLIGHT" | "ANNOUNCEMEN
   const heading = type === "HIGHLIGHT" ? "ข่าว Highlight" : "ข่าวประชาสัมพันธ์สำคัญ";
 
   return (
-    <div className="p-6 md:p-8">
+    <div className="flex min-h-screen flex-col p-6 md:p-8">
       <h1 className="mb-5 text-xl font-bold">{heading}</h1>
       <form
         className="mb-5 flex gap-2"
@@ -49,7 +49,7 @@ export function NewsBulletinManager({ type }: { type: "HIGHLIGHT" | "ANNOUNCEMEN
           <div className="mt-5 flex justify-center"><Pagination count={totalPages} page={page} onChange={(_, value) => setPage(value)} /></div>
         </>
       ) : !isPending && !error ? (
-        <div className="flex w-full items-center justify-center">
+        <div className="flex w-full flex-1 items-center justify-center">
           <EmptyState
             title="ไม่พบข้อมูลข่าวสารในขณะนี้"
             description="ไม่พบข้อมูลข่าวสาร หรือข่าวสารที่ค้นหา"
