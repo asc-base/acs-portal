@@ -53,7 +53,7 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
   const fields = initialMasterData.fields;
   const techStackNames = initialMasterData.techStacks.map(({ name }) => name);
   const {
-    selectedFile, imageError, assetsError, isCroping, selectedAssets,
+    thumbnailRef, assetsRef, selectedFile, imageError, assetsError, isCroping, selectedAssets,
     draggedItemIndex, dragOverItemIndex, tempThumbFile, errorMsg, isError,
     setIsError, control, handleSubmit, projectCoursesFields, appendProjectCourses,
     removeProjectCourses, projectTypesFields, appendProjectTypes, removeProjectTypes,
@@ -63,11 +63,11 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
     coAdvisorsFields, appendCoAdvisors, removeCoAdvisors,
     removeAdvisors, handleFileChange, handleCropComplete, handleCropCancel,
     handleAssetsChange, removeAsset, removeAllAssets, handleDragStart,
-    handleDragEnter, handleDragEnd, handleDrop, cancelForm, onSubmit, confirmModal,
+    handleDragEnter, handleDragEnd, handleDrop, cancelForm, onInvalid, onSubmit, confirmModal,
   } = useCreateProjectController();
 
   return (
-    <form className="space-y-4 p-8 relative" onSubmit={handleSubmit(onSubmit)}>
+    <form className="space-y-4 p-8 relative" onSubmit={handleSubmit(onSubmit, onInvalid)}>
       <Snackbar anchorOrigin={{ vertical: "top", horizontal: "right" }} open={isError} autoHideDuration={4000} onClose={() => setIsError(false)}>
         <Alert severity="error" onClose={() => setIsError(false)} sx={{ width: "100%" }}>{errorMsg}</Alert>
       </Snackbar>
@@ -75,7 +75,7 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
       <div>
         <h3 className="font-bold">ข้อมูลผลงาน</h3>
         <div className="mt-6 mb-8 flex flex-col items-stretch gap-6 md:flex-row md:gap-x-8">
-          <div className="flex w-full shrink-0 flex-col gap-2 md:w-96">
+          <div ref={thumbnailRef} className="flex w-full shrink-0 flex-col gap-2 md:w-96">
             <div className="bg-gray-50 group relative flex min-h-72 flex-1 flex-col items-center justify-center overflow-hidden rounded-xl border border-gray-300">
               {selectedFile ? (
                 <>
@@ -315,7 +315,7 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
           />
         </div>
 
-        <div className="my-10 pt-4">
+        <div ref={assetsRef} className="my-10 pt-4">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-bold">
               รูปภาพเพิ่มเติม (ลากเพื่อเปลี่ยนลำดับรูป) <span className=" text-h4 text-neutral04 font-normal ml-2">{selectedAssets.length} รูป - สูงสุด 10</span>
