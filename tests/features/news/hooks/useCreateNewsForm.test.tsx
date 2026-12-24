@@ -109,4 +109,30 @@ describe("create news form controller", () => {
     await waitFor(() => expect(result.current.errors.thumbnail).toBeUndefined());
     expect(result.current.watch("thumbnail")).toBe(card);
   });
+
+  it("blocks submit when dueDate is before startDate and clears error once fixed", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(response());
+    const { result } = renderHook(() => useCreateNewsForm(), { wrapper });
+    const card = new File(["card"], "card.png", { type: "image/png" });
+
+    act(() => {
+      result.current.setValue("title", "News title");
+      result.current.setValue("detail", "News details");
+      result.current.setValue("newsCategoryId", 1);
+      result.current.setValue("startDate", "2026-12-21T08:00:00.000Z");
+      result.current.setValue("dueDate", "2026-12-14T08:00:00.000Z");
+      result.current.handleCropComplete(card, { x: 50, y: 50 });
+    });
+
+    await act(async () => result.current.submit({ preventDefault: vi.fn(), persist: vi.fn() } as never));
+
+    expect(result.current.errors.dueDate?.message).toBe("วันที่สิ้นสุดต้องไม่น้อยกว่าวันที่เริ่มต้น");
+    expect(fetch).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.setValue("startDate", "2026-12-10T08:00:00.000Z");
+    });
+
+    await waitFor(() => expect(result.current.errors.dueDate).toBeUndefined());
+  });
 });
