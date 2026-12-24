@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import type { ProjectGalleryRequest } from "@/features/projects/schema/project";
 
@@ -17,22 +17,37 @@ export function useProjectImages(
   setValue: SetFocalPointValue,
   initialGallery: ExistingProjectImage[] = [],
   maxGallery = 10,
+  onGalleryChange?: (items: ProjectGalleryItem[]) => void,
 ) {
   const originalGallery = [...initialGallery].sort((a, b) => a.sortOrder - b.sortOrder);
-  const [galleryItems, setGalleryItems] = useState<ProjectGalleryItem[]>(() =>
-    originalGallery.map(({ imageID, imageUrl, contentType }) => ({ kind: "existing", imageID, imageUrl, contentType })),
-  );
+  const createInitialGallery = (): ProjectGalleryItem[] =>
+    originalGallery.map(({ imageID, imageUrl, contentType }) => ({
+      kind: "existing",
+      imageID,
+      imageUrl,
+      contentType,
+    }));
+  const [galleryItems, setGalleryItems] = useState<ProjectGalleryItem[]>(createInitialGallery);
+  const galleryRef = useRef(galleryItems);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [imageError, setImageError] = useState(false);
   const [assetsError, setAssetsError] = useState(false);
   const [isCroping, setIsCroping] = useState(false);
   const [draggedItemIndex, setDraggedItemIndex] = useState<number | null>(null);
+  const draggedIndexRef = useRef<number | null>(null);
   const [dragOverItemIndex, setDragOverItemIndex] = useState<number | null>(null);
   const [tempThumbFile, setTempThumbFile] = useState<File | null>(null);
   const selectedAssets = galleryItems.flatMap((item) => item.kind === "new" ? [item.file] : []);
   const hasGalleryChanges = galleryItems.some((item) => item.kind === "new")
     || JSON.stringify(galleryItems.map((item) => item.kind === "existing" ? item.imageID : null))
       !== JSON.stringify(originalGallery.map(({ imageID }) => imageID));
+
+  const updateGallery = (updater: (previous: ProjectGalleryItem[]) => ProjectGalleryItem[]) => {
+    const next = updater(galleryRef.current);
+    galleryRef.current = next;
+    setGalleryItems(next);
+    onGalleryChange?.(next);
+  };
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -62,7 +77,7 @@ export function useProjectImages(
   const handleAssetsChange = (event: ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (!files) return;
-    setGalleryItems((previous) => [
+    updateGallery((previous) => [
       ...previous,
       ...Array.from(files).slice(0, Math.max(0, maxGallery - previous.length)).map((file) => ({ kind: "new" as const, file })),
     ]);
@@ -70,20 +85,25 @@ export function useProjectImages(
     event.target.value = "";
   };
 
-  const removeAsset = (index: number) => setGalleryItems((previous) => previous.filter((_, itemIndex) => itemIndex !== index));
-  const removeAllAssets = () => setGalleryItems([]);
-  const resetGallery = () => setGalleryItems(originalGallery.map(({ imageID, imageUrl, contentType }) => ({ kind: "existing", imageID, imageUrl, contentType })));
-  const handleDragStart = (index: number) => setDraggedItemIndex(index);
+  const removeAsset = (index: number) => updateGallery((previous) => previous.filter((_, itemIndex) => itemIndex !== index));
+  const removeAllAssets = () => updateGallery(() => []);
+  const resetGallery = () => updateGallery(createInitialGallery);
+  const handleDragStart = (index: number) => {
+    draggedIndexRef.current = index;
+    setDraggedItemIndex(index);
+  };
   const handleDragEnter = (index: number) => setDragOverItemIndex(index);
   const handleDragEnd = () => {
+    draggedIndexRef.current = null;
     setDraggedItemIndex(null);
     setDragOverItemIndex(null);
   };
   const handleDrop = (index: number) => {
-    if (draggedItemIndex !== null && draggedItemIndex !== index) {
-      setGalleryItems((previous) => {
+    const draggedIndex = draggedIndexRef.current;
+    if (draggedIndex !== null && draggedIndex !== index) {
+      updateGallery((previous) => {
         const next = [...previous];
-        const [dragged] = next.splice(draggedItemIndex, 1);
+        const [dragged] = next.splice(draggedIndex, 1);
         if (dragged) next.splice(index, 0, dragged);
         return next;
       });
@@ -92,8 +112,8 @@ export function useProjectImages(
   };
   const moveAsset = (index: number, offset: -1 | 1) => {
     const destination = index + offset;
-    if (destination < 0 || destination >= galleryItems.length) return;
-    setGalleryItems((previous) => {
+    if (destination < 0 || destination >= galleryRef.current.length) return;
+    updateGallery((previous) => {
       const next = [...previous];
       const [item] = next.splice(index, 1);
       if (item) next.splice(destination, 0, item);
