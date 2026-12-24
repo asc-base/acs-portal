@@ -328,17 +328,17 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
           </div>
 
           {selectedAssets.length === 0 ? (
-            <div className="w-full flex flex-col items-center justify-center gap-2 p-10 bg-white border-2 border-dashed border-gray-300 rounded-lg min-h-[200px]">
+            <div className="w-full flex flex-col items-center justify-center gap-2 p-10 bg-white border-2 border-dashed border-gray-300 rounded-lg min-h-52">
               <Button variant="contained" component="label">
                 <VisuallyHiddenInput type="file" accept="image/*" multiple onChange={handleAssetsChange} />
                 อัปโหลดรูปภาพ
               </Button>
               {assetsError && (
-                <p className="text-h5 text-accent04">กรุณาอัปโหลดรูปภาพเพิ่มเติมอย่างน้อย 1 รูป</p>
+                <p className="text-sm text-accent04">{assetsError}</p>
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-5 gap-4 items-start rounded-lg min-h-[160px]">
+            <div className="grid grid-cols-5 gap-4 items-start rounded-lg min-h-40">
               {selectedAssets.map((file, index) => (
                 <div
                   key={`${file.name}-${index}`}
@@ -373,6 +373,9 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
                 </div>
               )}
             </div>
+          )}
+          {selectedAssets.length > 0 && assetsError && (
+            <p className="mt-2 text-sm text-accent04">{assetsError}</p>
           )}
         </div>
 

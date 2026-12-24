@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { ConfirmModalProps } from "@/shared/components/modal/confirmModal";
 import { useCreateProject } from "@/features/projects/client";
 import { CreateProjectFormSchema, projectFormToCreateRequest } from "@/features/projects/schema/project";
-import type { CreateProjectFormInput } from "@/features/projects/schema/project";
+import type { CreateProjectFormInput, ProjectGalleryRequest } from "@/features/projects/schema/project";
 import { useProjectImages } from "@/features/projects/hooks/use-project-images";
 
 export function useCreateProjectController() {
@@ -32,12 +32,22 @@ export function useCreateProjectController() {
       students: [{ userID: 0 }],
       advisors: [{ userID: 0 }],
       coAdvisors: [],
+      assets: [],
     },
     mode: "onChange",
   });
-  const projectImages = useProjectImages(form.setValue);
+  const projectImages = useProjectImages(form.setValue, [], 10, (items) => {
+    const assets = items.flatMap((item) => (item.kind === "new" ? [item.file] : []));
+    form.setValue("assets", assets, { shouldDirty: true, shouldValidate: true });
+  });
   const selectedFile = form.watch("thumbnailFile");
   const imageError = form.formState.errors.thumbnailFile?.message;
+  const assetsFieldError = form.formState.errors.assets;
+  const assetsError =
+    assetsFieldError?.message ??
+    (Array.isArray(assetsFieldError)
+      ? assetsFieldError.find((item) => item?.message)?.message
+      : undefined);
   const projectCourses = useFieldArray({ control: form.control, name: "projectCourses" });
   const projectTypes = useFieldArray({ control: form.control, name: "projectTypes" });
   const projectCategories = useFieldArray({ control: form.control, name: "projectCategories" });
@@ -65,12 +75,15 @@ export function useCreateProjectController() {
     }
   };
 
-  const onSubmit: SubmitHandler<CreateProjectFormInput> = async ({ thumbnailFile, ...data }) => {
-    const gallery = projectImages.galleryRequest();
-    if (gallery.gallery.length === 0) {
-      projectImages.setAssetsError(true);
-      return;
-    }
+  const onSubmit: SubmitHandler<CreateProjectFormInput> = async ({
+    thumbnailFile,
+    assets,
+    ...data
+  }) => {
+    const gallery: ProjectGalleryRequest = {
+      gallery: assets.map((_, fileIndex) => ({ fileIndex })),
+      assets,
+    };
 
     try {
       await createProject.mutateAsync({
@@ -97,6 +110,7 @@ export function useCreateProjectController() {
     ...projectImages,
     selectedFile,
     imageError,
+    assetsError,
     handleCropComplete,
     form,
     control: form.control,
