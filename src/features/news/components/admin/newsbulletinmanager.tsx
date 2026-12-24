@@ -6,7 +6,7 @@ import EmptyState from "@/shared/components/emptyState";
 import { useNewsBulletinManager } from "@/features/news/hooks/useNewsBulletinManager";
 
 export function NewsBulletinManager({ type }: { type: "HIGHLIGHT" | "ANNOUNCEMENT" }) {
-  const { rows, isPending, enabled, bulletinByNewsId, busy, error, page, query, totalPages, setPage, setQuery, submitSearch, clearError, toggle } = useNewsBulletinManager(type);
+  const { rows, isPending, hasLoadError, enabled, bulletinByNewsId, busy, error, page, query, totalPages, setPage, setQuery, submitSearch, clearError, toggle } = useNewsBulletinManager(type);
   const imageType = type === "HIGHLIGHT" ? "THUMBNAIL" : "CARD";
   const heading = type === "HIGHLIGHT" ? "ข่าว Highlight" : "ข่าวประชาสัมพันธ์สำคัญ";
 
@@ -48,7 +48,7 @@ export function NewsBulletinManager({ type }: { type: "HIGHLIGHT" | "ANNOUNCEMEN
           </div>
           <div className="mt-5 flex justify-center"><Pagination count={totalPages} page={page} onChange={(_, value) => setPage(value)} /></div>
         </>
-      ) : !isPending && !error ? (
+      ) : !isPending && !hasLoadError ? (
         <div className="flex w-full flex-1 items-center justify-center">
           <EmptyState
             title="ไม่พบข้อมูลข่าวสารในขณะนี้"
