@@ -35,8 +35,8 @@ export class ProfessorRepository implements IProfessorRepository {
     if (personnelGroup) params.append("personnelGroup", personnelGroup);
     if (orderBy) params.append("orderBy", orderBy);
     if (sortBy) params.append("sortBy", sortBy);
-    params.append("page", (page ?? 1).toString());
-    params.append("pageSize", (pageSize ?? 1000).toString());
+    if (page !== undefined) params.append("page", page.toString());
+    if (pageSize !== undefined) params.append("pageSize", pageSize.toString());
 
     if (educations && educations.length > 0) {
       params.append("educations", educations);

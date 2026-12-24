@@ -21,11 +21,10 @@ export class CourseRepository implements ICourseRepository {
 
   async getCourse(query: QueryCourse) {
     const params = new URLSearchParams();
-    const page = query.page ?? 1;
-    const pageSize = query.pageSize ?? 1000;
 
-    params.append("page", page.toString());
-    params.append("pageSize", pageSize.toString());
+    if (query.page !== undefined) params.append("page", query.page.toString());
+    if (query.pageSize !== undefined)
+      params.append("pageSize", query.pageSize.toString());
     if (query.prerequisite !== undefined)
       params.append("prerequisite", String(query.prerequisite));
     if (query.curriculumID !== undefined)
