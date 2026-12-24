@@ -315,4 +315,68 @@ describe("course list controller", () => {
     expect(fetch).toHaveBeenCalledOnce();
     act(() => queryClient.clear());
   });
+
+  it("shows a specific duplicate error message when batch course upload returns 409 conflict", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: 409,
+          data: null,
+          msg: "A course code already exists in this curriculum",
+          err: "DUPLICATE_DATA_ERROR",
+        }),
+        {
+          status: 409,
+          statusText: "Conflict",
+          headers: { "content-type": "application/json" },
+        },
+      ),
+    );
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { queryClient, wrapper } = createWrapper();
+    const { result } = renderHook(() => useCourseListController(), { wrapper });
+    const file = new File(["courseCode\nCS101"], "courses.csv", {
+      type: "text/csv",
+    });
+
+    let uploaded = true;
+    await act(async () => {
+      uploaded = await result.current.handleUploadCourseFile(file);
+    });
+
+    expect(uploaded).toBe(false);
+    expect(result.current.errorMessage).toBe(
+      "ไม่สามารถอัปโหลดข้อมูลรายวิชาได้ เนื่องจากมีรหัสวิชาซ้ำกับรายวิชาที่มีอยู่ในหลักสูตรนี้แล้ว",
+    );
+    expect(router.refresh).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledOnce();
+    act(() => queryClient.clear());
+  });
+
+  it("shows the fallback error message when batch course upload fails with a non-duplicate error", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(envelope(null, 500), {
+        status: 500,
+        statusText: "Server Error",
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { queryClient, wrapper } = createWrapper();
+    const { result } = renderHook(() => useCourseListController(), { wrapper });
+    const file = new File(["courseCode\nCS101"], "courses.csv", {
+      type: "text/csv",
+    });
+
+    let uploaded = true;
+    await act(async () => {
+      uploaded = await result.current.handleUploadCourseFile(file);
+    });
+
+    expect(uploaded).toBe(false);
+    expect(result.current.errorMessage).toBe("ไม่สามารถอัปโหลดข้อมูลรายวิชาได้");
+    expect(router.refresh).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledOnce();
+    act(() => queryClient.clear());
+  });
 });
