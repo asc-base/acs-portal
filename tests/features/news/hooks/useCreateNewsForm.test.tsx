@@ -109,4 +109,46 @@ describe("create news form controller", () => {
     await waitFor(() => expect(result.current.errors.thumbnail).toBeUndefined());
     expect(result.current.watch("thumbnail")).toBe(card);
   });
+
+  it("scrolls to the first invalid field in DOM order across image and text inputs", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(response());
+    const { result } = renderHook(() => useCreateNewsForm(), { wrapper });
+    const card = new File(["card"], "card.png", { type: "image/png" });
+
+    const formElement = document.createElement("form");
+    const thumbnailSection = document.createElement("div");
+    thumbnailSection.dataset.errorField = "thumbnail";
+    const thumbnailScroll = vi.fn();
+    thumbnailSection.scrollIntoView = thumbnailScroll;
+
+    const titleWrapper = document.createElement("div");
+    titleWrapper.className = "MuiFormControl-root";
+    const titleScroll = vi.fn();
+    titleWrapper.scrollIntoView = titleScroll;
+    const titleInput = document.createElement("input");
+    titleInput.name = "title";
+    const titleFocus = vi.fn();
+    titleInput.focus = titleFocus;
+    titleWrapper.appendChild(titleInput);
+
+    formElement.appendChild(thumbnailSection);
+    formElement.appendChild(titleWrapper);
+    result.current.formRef.current = formElement;
+
+    await act(async () => result.current.submit({ preventDefault: vi.fn(), persist: vi.fn() } as never));
+
+    expect(thumbnailScroll).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+    expect(titleScroll).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+
+    thumbnailScroll.mockClear();
+    act(() => result.current.handleCropComplete(card, { x: 50, y: 50 }));
+
+    await act(async () => result.current.submit({ preventDefault: vi.fn(), persist: vi.fn() } as never));
+
+    expect(thumbnailScroll).not.toHaveBeenCalled();
+    expect(titleScroll).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+    expect(titleFocus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });

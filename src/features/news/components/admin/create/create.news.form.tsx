@@ -33,6 +33,7 @@ const VisuallyHiddenInput = styled("input")({
 
 const CreateNewsForm = ({ categories }: CreateNewsProps) => {
   const {
+    formRef,
     control,
     watch,
     errors,
@@ -89,10 +90,10 @@ const CreateNewsForm = ({ categories }: CreateNewsProps) => {
         </Alert>
       </Snackbar>
       <h3 className="mb-6 font-bold">ข้อมูลข่าวสาร</h3>
-      <form className="gap-4 p-4" onSubmit={submit}>
+      <form ref={formRef} className="gap-4 p-4" onSubmit={submit}>
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-6 md:flex-row md:items-stretch">
-            <div className="flex w-full shrink-0 flex-col gap-2 md:w-96">
+            <div data-error-field="thumbnail" className="flex w-full shrink-0 flex-col gap-2 md:w-96">
               <div className="text-neutral04 text-h4 font-medium">
                 ภาพการ์ด
               </div>
@@ -152,7 +153,7 @@ const CreateNewsForm = ({ categories }: CreateNewsProps) => {
               </div>
             </div>
           </div>
-          <div className="mt-6">
+          <div data-error-field="additionalImages" className="mt-6">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-bold">
                 รูปภาพเพิ่มเติม{" "}
@@ -264,21 +265,25 @@ const CreateNewsForm = ({ categories }: CreateNewsProps) => {
             ))}
           </RHFSelect>
           <div className="grid grid-cols-2 gap-x-4">
-            <RHFDatePickerDayjs
-              name="startDate"
-              control={control}
-              label="วันที่เริ่มต้น"
-              format="D MMMM BBBB"
-              placeholder="เลือกวันที่เริ่มต้น"
-              requiredMark
-            />
-            <RHFDatePickerDayjs
-              name="dueDate"
-              control={control}
-              label="วันที่สิ้นสุด"
-              format="D MMMM BBBB"
-              placeholder="เลือกวันที่สิ้นสุด"
-            />
+            <div data-error-field="startDate">
+              <RHFDatePickerDayjs
+                name="startDate"
+                control={control}
+                label="วันที่เริ่มต้น"
+                format="D MMMM BBBB"
+                placeholder="เลือกวันที่เริ่มต้น"
+                requiredMark
+              />
+            </div>
+            <div data-error-field="dueDate">
+              <RHFDatePickerDayjs
+                name="dueDate"
+                control={control}
+                label="วันที่สิ้นสุด"
+                format="D MMMM BBBB"
+                placeholder="เลือกวันที่สิ้นสุด"
+              />
+            </div>
           </div>
         </div>
         <div className="mt-4 flex justify-end">
