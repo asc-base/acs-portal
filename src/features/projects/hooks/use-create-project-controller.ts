@@ -13,16 +13,26 @@ import { CreateProjectFormSchema, projectFormToCreateRequest } from "@/features/
 import type { CreateProjectFormInput, ProjectGalleryRequest } from "@/features/projects/schema/project";
 import { useProjectImages } from "@/features/projects/hooks/use-project-images";
 
+function getErrorAtPath(errors: unknown, path: string): unknown {
+  return path.split(".").reduce<unknown>(
+    (current, key) =>
+      current && typeof current === "object"
+        ? (current as Record<string, unknown>)[key]
+        : undefined,
+    errors,
+  );
+}
+
 export function useCreateProjectController() {
   const router = useRouter();
   const createProject = useCreateProject();
-  const thumbnailRef = useRef<HTMLDivElement>(null);
-  const assetsRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [isError, setIsError] = useState(false);
   const [confirmModal, setConfirmModal] = useState<ConfirmModalProps | null>(null);
   const form = useForm<CreateProjectFormInput>({
     resolver: zodResolver(CreateProjectFormSchema),
+    shouldFocusError: false,
     defaultValues: {
       title: "",
       detail: "",
@@ -83,25 +93,27 @@ export function useCreateProjectController() {
   };
 
   const onInvalid: SubmitErrorHandler<CreateProjectFormInput> = (errors) => {
-    if (errors.thumbnailFile) {
-      thumbnailRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
-      return;
-    }
-    if (!errors.assets || !assetsRef.current) return;
+    const matched = Array.from(
+      formRef.current?.querySelectorAll<HTMLElement>("[data-error-field], [name]") ?? [],
+    ).find((element) => {
+      const field = element.dataset.errorField ?? element.getAttribute("name");
+      if (!field) return false;
+      const error = getErrorAtPath(errors, field);
+      return Array.isArray(error) ? error.some(Boolean) : Boolean(error);
+    });
+    if (!matched) return;
 
-    const hasOtherError = Object.keys(errors).some((key) => key !== "assets");
-    const active = document.activeElement;
-    const focusedBeforeAssets =
-      hasOtherError &&
-      active instanceof HTMLElement &&
-      !active.contains(assetsRef.current) &&
-      Boolean(
-        active.compareDocumentPosition(assetsRef.current) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      );
-    if (!focusedBeforeAssets) {
-      assetsRef.current.scrollIntoView?.({ behavior: "smooth", block: "center" });
-    }
+    const target = matched.dataset.errorField
+      ? matched
+      : (matched.closest<HTMLElement>(".MuiFormControl-root") ?? matched);
+    target.scrollIntoView?.({ behavior: "smooth", block: "center" });
+
+    const focusable = matched.dataset.errorField
+      ? null
+      : matched.getAttribute("aria-hidden") === "true"
+        ? target.querySelector<HTMLElement>('[role="combobox"]')
+        : matched;
+    focusable?.focus({ preventScroll: true });
   };
 
   const onSubmit: SubmitHandler<CreateProjectFormInput> = async ({
@@ -141,8 +153,7 @@ export function useCreateProjectController() {
     imageError,
     assetsError,
     handleCropComplete,
-    thumbnailRef,
-    assetsRef,
+    formRef,
     form,
     control: form.control,
     handleSubmit: form.handleSubmit,
