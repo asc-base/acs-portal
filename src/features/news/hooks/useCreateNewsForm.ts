@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import dayjs from "dayjs";
@@ -23,6 +23,8 @@ export function useCreateNewsForm() {
     reset,
     setValue,
     watch,
+    trigger,
+    getFieldState,
     formState: { isDirty, errors },
   } = useForm<CreateNewsInputs>({
     resolver: zodResolver(CreateNewsSchema),
@@ -38,6 +40,19 @@ export function useCreateNewsForm() {
       additionalImages: [],
     },
   });
+
+  const startDate = watch("startDate");
+  const dueDate = watch("dueDate");
+  const prevDatesRef = useRef({ startDate, dueDate });
+
+  useEffect(() => {
+    const prev = prevDatesRef.current;
+    if (prev.startDate === startDate && prev.dueDate === dueDate) return;
+    prevDatesRef.current = { startDate, dueDate };
+    if (dueDate || getFieldState("dueDate").invalid) {
+      void trigger("dueDate");
+    }
+  }, [startDate, dueDate, getFieldState, trigger]);
 
   const submit = handleSubmit(async (data) => {
     try {

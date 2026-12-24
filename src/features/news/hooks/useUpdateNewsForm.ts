@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import dayjs from "dayjs";
@@ -72,6 +72,8 @@ export function useUpdateNewsForm(news: INews) {
     reset,
     setValue,
     watch,
+    trigger,
+    getFieldState,
     formState: { isDirty, errors },
   } = useForm<UpdateNewsInputs>({
     resolver: zodResolver(UpdateNewsSchema),
@@ -80,6 +82,19 @@ export function useUpdateNewsForm(news: INews) {
 
   const thumbnail = watch("thumbnail");
   const thumbnailImage = watch("thumbnailImage");
+  const startDate = watch("startDate");
+  const dueDate = watch("dueDate");
+  const prevDatesRef = useRef({ startDate, dueDate });
+
+  useEffect(() => {
+    const prev = prevDatesRef.current;
+    if (prev.startDate === startDate && prev.dueDate === dueDate) return;
+    prevDatesRef.current = { startDate, dueDate };
+    if (!isEdit) return;
+    if (dueDate || getFieldState("dueDate").invalid) {
+      void trigger("dueDate");
+    }
+  }, [startDate, dueDate, isEdit, getFieldState, trigger]);
   const isPending = mutation.isPending;
   const originalAssets = savedAssets(savedNews);
   const assetsChanged =
@@ -246,6 +261,7 @@ export function useUpdateNewsForm(news: INews) {
     dragOverItemIndex,
     thumbnail,
     thumbnailImage,
+    startDate,
     disabled: !isEdit || isPending,
     isPending,
     isError: mutation.isError,

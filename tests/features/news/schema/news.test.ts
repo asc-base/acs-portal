@@ -36,6 +36,25 @@ describe("CreateNewsSchema", () => {
     expect(CreateNewsSchema.safeParse({ ...createInput, dueDate: "Invalid Date" }).success).toBe(false);
   });
 
+  it("rejects an end date earlier than start date and accepts same-day end dates", () => {
+    const earlier = CreateNewsSchema.safeParse({
+      ...createInput,
+      startDate: "2026-12-21T08:00:00.000Z",
+      dueDate: "2026-12-14T08:00:00.000Z",
+    });
+    expect(earlier.success).toBe(false);
+    expect(
+      earlier.error?.issues.find((issue) => issue.path[0] === "dueDate")?.message,
+    ).toBe("วันที่สิ้นสุดต้องไม่น้อยกว่าวันที่เริ่มต้น");
+
+    const sameDay = CreateNewsSchema.safeParse({
+      ...createInput,
+      startDate: "2026-12-21T08:00:00.000Z",
+      dueDate: "2026-12-21T01:00:00.000Z",
+    });
+    expect(sameDay.success).toBe(true);
+  });
+
   it.each([undefined, null])("shows the required image message for %s", (thumbnail) => {
     const result = CreateNewsSchema.safeParse({ ...createInput, thumbnail });
     expect(result.error?.issues.find((issue) => issue.path[0] === "thumbnail")?.message)
@@ -99,6 +118,25 @@ describe("UpdateNewsSchema", () => {
 
   it("rejects invalid optional end date values", () => {
     expect(UpdateNewsSchema.safeParse({ ...updateInput, dueDate: "Invalid Date" }).success).toBe(false);
+  });
+
+  it("rejects an end date earlier than start date and accepts same-day end dates", () => {
+    const earlier = UpdateNewsSchema.safeParse({
+      ...updateInput,
+      startDate: "2026-12-21T08:00:00.000Z",
+      dueDate: "2026-12-14T08:00:00.000Z",
+    });
+    expect(earlier.success).toBe(false);
+    expect(
+      earlier.error?.issues.find((issue) => issue.path[0] === "dueDate")?.message,
+    ).toBe("วันที่สิ้นสุดต้องไม่น้อยกว่าวันที่เริ่มต้น");
+
+    const sameDay = UpdateNewsSchema.safeParse({
+      ...updateInput,
+      startDate: "2026-12-21T08:00:00.000Z",
+      dueDate: "2026-12-21T01:00:00.000Z",
+    });
+    expect(sameDay.success).toBe(true);
   });
 
   it.each([
