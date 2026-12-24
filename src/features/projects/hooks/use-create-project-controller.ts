@@ -1,5 +1,10 @@
-import { useState } from "react";
-import { useFieldArray, useForm, type SubmitHandler } from "react-hook-form";
+import { useRef, useState } from "react";
+import {
+  useFieldArray,
+  useForm,
+  type SubmitErrorHandler,
+  type SubmitHandler,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import type { ConfirmModalProps } from "@/shared/components/modal/confirmModal";
@@ -11,6 +16,8 @@ import { useProjectImages } from "@/features/projects/hooks/use-project-images";
 export function useCreateProjectController() {
   const router = useRouter();
   const createProject = useCreateProject();
+  const thumbnailRef = useRef<HTMLDivElement>(null);
+  const assetsRef = useRef<HTMLDivElement>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [isError, setIsError] = useState(false);
   const [confirmModal, setConfirmModal] = useState<ConfirmModalProps | null>(null);
@@ -75,6 +82,28 @@ export function useCreateProjectController() {
     }
   };
 
+  const onInvalid: SubmitErrorHandler<CreateProjectFormInput> = (errors) => {
+    if (errors.thumbnailFile) {
+      thumbnailRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      return;
+    }
+    if (!errors.assets || !assetsRef.current) return;
+
+    const hasOtherError = Object.keys(errors).some((key) => key !== "assets");
+    const active = document.activeElement;
+    const focusedBeforeAssets =
+      hasOtherError &&
+      active instanceof HTMLElement &&
+      !active.contains(assetsRef.current) &&
+      Boolean(
+        active.compareDocumentPosition(assetsRef.current) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    if (!focusedBeforeAssets) {
+      assetsRef.current.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    }
+  };
+
   const onSubmit: SubmitHandler<CreateProjectFormInput> = async ({
     thumbnailFile,
     assets,
@@ -112,6 +141,8 @@ export function useCreateProjectController() {
     imageError,
     assetsError,
     handleCropComplete,
+    thumbnailRef,
+    assetsRef,
     form,
     control: form.control,
     handleSubmit: form.handleSubmit,
@@ -145,6 +176,7 @@ export function useCreateProjectController() {
     setIsError,
     confirmModal,
     cancelForm,
+    onInvalid,
     onSubmit,
     isPending: createProject.isPending,
   };
