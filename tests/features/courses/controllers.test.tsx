@@ -247,6 +247,7 @@ describe("course form controllers", () => {
     expect(result.current.form.formState.errors.courseCode?.message).toBe(
       "วิชานี้มีอยู่ในหลักสูตรนี้แล้ว",
     );
+    expect(fetch).toHaveBeenCalledOnce();
     act(() => queryClient.clear());
   });
 });
