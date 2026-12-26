@@ -1,6 +1,5 @@
 "use client";
 import { useState, useEffect } from "react";
-import dayjs from "dayjs";
 import { INews, NewsCategory } from "@/features/news/domain/news";
 import { RHFTextField } from "@/shared/components/form/RHFTextField";
 import Image from "next/image";
@@ -67,7 +66,6 @@ const NewsInfo = ({ news, categories }: NewsInfoProps) => {
     dragOverItemIndex,
     thumbnail,
     thumbnailImage,
-    startDate,
     disabled,
     isPending,
     isError,
@@ -87,8 +85,6 @@ const NewsInfo = ({ news, categories }: NewsInfoProps) => {
     startEditing,
     cancelCrop,
   } = useUpdateNewsForm(news);
-
-  const minDueDate = startDate && dayjs(startDate).isValid() ? dayjs(startDate) : undefined;
 
   const handleFileChange = (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -394,7 +390,7 @@ const NewsInfo = ({ news, categories }: NewsInfoProps) => {
               label="วันที่สิ้นสุด"
               format="D MMMM BBBB"
               placeholder="เลือกวันที่สิ้นสุด"
-              minDate={minDueDate}
+              minDateField="startDate"
               disabled={disabled}
             />
           </div>

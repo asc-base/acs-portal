@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Controller, Control, FieldPath, FieldValues } from "react-hook-form";
+import {
+  Controller,
+  Control,
+  FieldPath,
+  FieldValues,
+  useWatch,
+} from "react-hook-form";
 import {
   DatePicker,
   LocalizationProvider,
@@ -18,6 +24,7 @@ type RHFDatePickerProps<T extends FieldValues> = {
   adapterLocale?: string;
   requiredMark?: boolean;
   required?: boolean;
+  minDateField?: FieldPath<T>;
 } & Omit<DatePickerProps, "value" | "onChange" | "label">;
 
 export function RHFDatePickerDayjs<T extends FieldValues>({
@@ -28,9 +35,24 @@ export function RHFDatePickerDayjs<T extends FieldValues>({
   adapterLocale = "th",
   requiredMark,
   required,
+  minDateField,
+  minDate,
   ...props
 }: RHFDatePickerProps<T>) {
   const [pickerError, setPickerError] = useState(false);
+  const minDateValue = useWatch({
+    control,
+    name: (minDateField ?? name) as FieldPath<T>,
+    disabled: !minDateField,
+  });
+  const resolvedMinDate =
+    minDate ??
+    (minDateField &&
+    typeof minDateValue === "string" &&
+    minDateValue &&
+    dayjs(minDateValue).isValid()
+      ? dayjs(minDateValue)
+      : undefined);
 
   return (
     <Controller
@@ -51,6 +73,7 @@ export function RHFDatePickerDayjs<T extends FieldValues>({
           >
             <DatePicker
               {...props}
+              minDate={resolvedMinDate}
               value={field.value ? dayjs(field.value) : null}
               onError={(error) => setPickerError(error !== null)}
               onChange={(val) =>

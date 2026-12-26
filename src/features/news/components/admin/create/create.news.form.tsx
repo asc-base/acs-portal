@@ -1,7 +1,6 @@
 "use client";
 import { Button, MenuItem, Alert, Snackbar, Modal } from "@mui/material";
 import React from "react";
-import dayjs from "dayjs";
 import { IconButton } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import Image from "next/image";
@@ -59,8 +58,6 @@ const CreateNewsForm = ({ categories }: CreateNewsProps) => {
   } = useCreateNewsForm();
 
   const thumbnailFile = watch("thumbnail");
-  const startDate = watch("startDate");
-  const minDueDate = startDate && dayjs(startDate).isValid() ? dayjs(startDate) : undefined;
   const handleFileChange = (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
@@ -281,7 +278,7 @@ const CreateNewsForm = ({ categories }: CreateNewsProps) => {
               label="วันที่สิ้นสุด"
               format="D MMMM BBBB"
               placeholder="เลือกวันที่สิ้นสุด"
-              minDate={minDueDate}
+              minDateField="startDate"
             />
           </div>
         </div>

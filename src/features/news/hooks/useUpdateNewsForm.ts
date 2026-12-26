@@ -261,7 +261,6 @@ export function useUpdateNewsForm(news: INews) {
     dragOverItemIndex,
     thumbnail,
     thumbnailImage,
-    startDate,
     disabled: !isEdit || isPending,
     isPending,
     isError: mutation.isError,

@@ -93,8 +93,6 @@ const OptionalDateSchema = z
   })
   .optional();
 
-const DUE_DATE_BEFORE_START_MESSAGE = "วันที่สิ้นสุดต้องไม่น้อยกว่าวันที่เริ่มต้น";
-
 function validateNewsDateRange(
   data: { startDate: string; dueDate?: string },
   ctx: z.RefinementCtx,
@@ -106,7 +104,7 @@ function validateNewsDateRange(
     ctx.addIssue({
       code: "custom",
       path: ["dueDate"],
-      message: DUE_DATE_BEFORE_START_MESSAGE,
+      message: "วันที่สิ้นสุดต้องไม่น้อยกว่าวันที่เริ่มต้น",
     });
   }
 }
