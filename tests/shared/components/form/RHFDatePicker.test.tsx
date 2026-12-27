@@ -50,4 +50,28 @@ describe("RHFDatePickerDayjs", () => {
     const picker = await screen.findByRole("dialog");
     expect(within(picker).getByText("2569")).toBeTruthy();
   });
+
+  it("derives minDate from minDateField to validate dates before the referenced field", async () => {
+    const RangeDatePickerForm = () => {
+      const { control } = useForm<{ startDate: string; dueDate: string }>({
+        defaultValues: {
+          startDate: "2026-12-21T08:00:00.000Z",
+          dueDate: "2026-12-14T08:00:00.000Z",
+        },
+      });
+      return (
+        <RHFDatePickerDayjs
+          control={control}
+          name="dueDate"
+          label="วันที่สิ้นสุด"
+          format="D MMMM BBBB"
+          minDateField="startDate"
+        />
+      );
+    };
+
+    render(<RangeDatePickerForm />);
+
+    expect(await screen.findByText("รูปแบบวันที่ไม่ถูกต้อง")).toBeTruthy();
+  });
 });

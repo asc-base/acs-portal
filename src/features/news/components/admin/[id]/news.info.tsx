@@ -378,6 +378,7 @@ const NewsInfo = ({ news, categories }: NewsInfoProps) => {
               label="วันที่สิ้นสุด"
               format="D MMMM BBBB"
               placeholder="เลือกวันที่สิ้นสุด"
+              minDateField="startDate"
               disabled={disabled}
             />
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import dayjs from "dayjs";
@@ -59,6 +59,8 @@ export function useUpdateNewsForm(news: INews) {
     reset,
     setValue,
     watch,
+    trigger,
+    getFieldState,
     formState: { isDirty, errors },
   } = useForm<UpdateNewsInputs>({
     resolver: zodResolver(UpdateNewsSchema),
@@ -107,10 +109,10 @@ export function useUpdateNewsForm(news: INews) {
     let newIndex = 0;
     const detailImageOrder = hasMediaRows
       ? JSON.stringify(
-          selectedAssets.map((asset) =>
-            asset.id !== undefined ? String(asset.id) : `new:${newIndex++}`,
-          ),
-        )
+        selectedAssets.map((asset) =>
+          asset.id !== undefined ? String(asset.id) : `new:${newIndex++}`,
+        ),
+      )
       : undefined;
 
     if (Object.keys(changed).length === 0 && !assetsChanged) {

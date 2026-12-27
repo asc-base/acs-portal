@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useEffect, useState } from "react";
 import { useForm, type SubmitErrorHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import dayjs from "dayjs";
@@ -34,6 +34,8 @@ export function useCreateNewsForm() {
     reset,
     setValue,
     watch,
+    trigger,
+    getFieldState,
     formState: { isDirty, errors },
   } = useForm<CreateNewsInputs>({
     resolver: zodResolver(CreateNewsSchema),
@@ -69,8 +71,8 @@ export function useCreateNewsForm() {
 
     const focusable = matched.dataset.errorField
       ? matched.querySelector<HTMLElement>(
-          'input:not([type="hidden"]):not([type="file"]):not([aria-hidden="true"]):not([disabled]), [role="spinbutton"]',
-        )
+        'input:not([type="hidden"]):not([type="file"]):not([aria-hidden="true"]):not([disabled]), [role="spinbutton"]',
+      )
       : matched.getAttribute("aria-hidden") === "true"
         ? target.querySelector<HTMLElement>('[role="combobox"]')
         : matched;
