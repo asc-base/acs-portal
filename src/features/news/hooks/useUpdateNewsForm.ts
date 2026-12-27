@@ -107,10 +107,10 @@ export function useUpdateNewsForm(news: INews) {
     let newIndex = 0;
     const detailImageOrder = hasMediaRows
       ? JSON.stringify(
-          selectedAssets.map((asset) =>
-            asset.id !== undefined ? String(asset.id) : `new:${newIndex++}`,
-          ),
-        )
+        selectedAssets.map((asset) =>
+          asset.id !== undefined ? String(asset.id) : `new:${newIndex++}`,
+        ),
+      )
       : undefined;
 
     if (Object.keys(changed).length === 0 && !assetsChanged) {
