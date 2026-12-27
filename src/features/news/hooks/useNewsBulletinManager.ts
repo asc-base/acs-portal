@@ -27,6 +27,7 @@ export function useNewsBulletinManager(type: "HIGHLIGHT" | "ANNOUNCEMENT") {
   return {
     rows: news.isError || bulletins.isError ? [] : news.data?.rows ?? [],
     isPending: news.isPending || bulletins.isPending,
+    hasLoadError: news.isError || bulletins.isError,
     page,
     query,
     totalPages: Math.max(1, Math.ceil((news.data?.totalRecords ?? 0) / pageSize)),

@@ -24,13 +24,22 @@ const projectFormSchema = z.object({
   thumbnailFocalPointY: z.number().optional(),
 });
 
-export const CreateProjectFormSchema = projectFormSchema.extend({
-  thumbnailFile: z
-    .file({ message: "กรุณาอัปโหลดรูปภาพ" })
+const imageFileSchema = (missingMessage: string) =>
+  z
+    .file({ message: missingMessage })
     .refine(
       (file) => file.type.startsWith("image/"),
       "รองรับเฉพาะไฟล์รูปภาพเท่านั้น",
-    ),
+    );
+
+export const CreateProjectFormSchema = projectFormSchema.extend({
+  thumbnailFile: imageFileSchema("กรุณาอัปโหลดรูปภาพ"),
+  assets: z
+    .array(imageFileSchema("กรุณาอัปโหลดรูปภาพเพิ่มเติมอย่างน้อย 1 รูป"), {
+      message: "กรุณาอัปโหลดรูปภาพเพิ่มเติมอย่างน้อย 1 รูป",
+    })
+    .min(1, "กรุณาอัปโหลดรูปภาพเพิ่มเติมอย่างน้อย 1 รูป")
+    .max(10, "อัปโหลดรูปภาพเพิ่มเติมได้สูงสุด 10 รูป"),
 });
 export const UpdateProjectFormSchema = projectFormSchema;
 export const updateProjectSchema = UpdateProjectFormSchema;

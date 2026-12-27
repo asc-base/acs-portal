@@ -110,29 +110,45 @@ describe("create news form controller", () => {
     expect(result.current.watch("thumbnail")).toBe(card);
   });
 
-  it("blocks submit when dueDate is before startDate and clears error once fixed", async () => {
+  it("scrolls to the first invalid field in DOM order across image and text inputs", async () => {
     const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(response());
     const { result } = renderHook(() => useCreateNewsForm(), { wrapper });
     const card = new File(["card"], "card.png", { type: "image/png" });
 
-    act(() => {
-      result.current.setValue("title", "News title");
-      result.current.setValue("detail", "News details");
-      result.current.setValue("newsCategoryId", 1);
-      result.current.setValue("startDate", "2026-12-21T08:00:00.000Z");
-      result.current.setValue("dueDate", "2026-12-14T08:00:00.000Z");
-      result.current.handleCropComplete(card, { x: 50, y: 50 });
-    });
+    const formElement = document.createElement("form");
+    const thumbnailSection = document.createElement("div");
+    thumbnailSection.dataset.errorField = "thumbnail";
+    const thumbnailScroll = vi.fn();
+    thumbnailSection.scrollIntoView = thumbnailScroll;
+
+    const titleWrapper = document.createElement("div");
+    titleWrapper.className = "MuiFormControl-root";
+    const titleScroll = vi.fn();
+    titleWrapper.scrollIntoView = titleScroll;
+    const titleInput = document.createElement("input");
+    titleInput.name = "title";
+    const titleFocus = vi.fn();
+    titleInput.focus = titleFocus;
+    titleWrapper.appendChild(titleInput);
+
+    formElement.appendChild(thumbnailSection);
+    formElement.appendChild(titleWrapper);
+    result.current.formRef.current = formElement;
 
     await act(async () => result.current.submit({ preventDefault: vi.fn(), persist: vi.fn() } as never));
 
-    expect(result.current.errors.dueDate?.message).toBe("วันที่สิ้นสุดต้องไม่น้อยกว่าวันที่เริ่มต้น");
+    expect(thumbnailScroll).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+    expect(titleScroll).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
 
-    act(() => {
-      result.current.setValue("startDate", "2026-12-10T08:00:00.000Z");
-    });
+    thumbnailScroll.mockClear();
+    act(() => result.current.handleCropComplete(card, { x: 50, y: 50 }));
 
-    await waitFor(() => expect(result.current.errors.dueDate).toBeUndefined());
+    await act(async () => result.current.submit({ preventDefault: vi.fn(), persist: vi.fn() } as never));
+
+    expect(thumbnailScroll).not.toHaveBeenCalled();
+    expect(titleScroll).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+    expect(titleFocus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

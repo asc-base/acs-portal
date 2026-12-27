@@ -1,21 +1,38 @@
-import { useState } from "react";
-import { useFieldArray, useForm, type SubmitHandler } from "react-hook-form";
+import { useRef, useState } from "react";
+import {
+  useFieldArray,
+  useForm,
+  type SubmitErrorHandler,
+  type SubmitHandler,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import type { ConfirmModalProps } from "@/shared/components/modal/confirmModal";
 import { useCreateProject } from "@/features/projects/client";
 import { CreateProjectFormSchema, projectFormToCreateRequest } from "@/features/projects/schema/project";
-import type { CreateProjectFormInput } from "@/features/projects/schema/project";
+import type { CreateProjectFormInput, ProjectGalleryRequest } from "@/features/projects/schema/project";
 import { useProjectImages } from "@/features/projects/hooks/use-project-images";
+
+function getErrorAtPath(errors: unknown, path: string): unknown {
+  return path.split(".").reduce<unknown>(
+    (current, key) =>
+      current && typeof current === "object"
+        ? (current as Record<string, unknown>)[key]
+        : undefined,
+    errors,
+  );
+}
 
 export function useCreateProjectController() {
   const router = useRouter();
   const createProject = useCreateProject();
+  const formRef = useRef<HTMLFormElement>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [isError, setIsError] = useState(false);
   const [confirmModal, setConfirmModal] = useState<ConfirmModalProps | null>(null);
   const form = useForm<CreateProjectFormInput>({
     resolver: zodResolver(CreateProjectFormSchema),
+    shouldFocusError: false,
     defaultValues: {
       title: "",
       detail: "",
@@ -32,12 +49,22 @@ export function useCreateProjectController() {
       students: [{ userID: 0 }],
       advisors: [{ userID: 0 }],
       coAdvisors: [],
+      assets: [],
     },
     mode: "onChange",
   });
-  const projectImages = useProjectImages(form.setValue);
+  const projectImages = useProjectImages(form.setValue, [], 10, (items) => {
+    const assets = items.flatMap((item) => (item.kind === "new" ? [item.file] : []));
+    form.setValue("assets", assets, { shouldDirty: true, shouldValidate: true });
+  });
   const selectedFile = form.watch("thumbnailFile");
   const imageError = form.formState.errors.thumbnailFile?.message;
+  const assetsFieldError = form.formState.errors.assets;
+  const assetsError =
+    assetsFieldError?.message ??
+    (Array.isArray(assetsFieldError)
+      ? assetsFieldError.find((item) => item?.message)?.message
+      : undefined);
   const projectCourses = useFieldArray({ control: form.control, name: "projectCourses" });
   const projectTypes = useFieldArray({ control: form.control, name: "projectTypes" });
   const projectCategories = useFieldArray({ control: form.control, name: "projectCategories" });
@@ -65,12 +92,39 @@ export function useCreateProjectController() {
     }
   };
 
-  const onSubmit: SubmitHandler<CreateProjectFormInput> = async ({ thumbnailFile, ...data }) => {
-    const gallery = projectImages.galleryRequest();
-    if (gallery.gallery.length === 0) {
-      projectImages.setAssetsError(true);
-      return;
-    }
+  const onInvalid: SubmitErrorHandler<CreateProjectFormInput> = (errors) => {
+    const matched = Array.from(
+      formRef.current?.querySelectorAll<HTMLElement>("[data-error-field], [name]") ?? [],
+    ).find((element) => {
+      const field = element.dataset.errorField ?? element.getAttribute("name");
+      if (!field) return false;
+      const error = getErrorAtPath(errors, field);
+      return Array.isArray(error) ? error.some(Boolean) : Boolean(error);
+    });
+    if (!matched) return;
+
+    const target = matched.dataset.errorField
+      ? matched
+      : (matched.closest<HTMLElement>(".MuiFormControl-root") ?? matched);
+    target.scrollIntoView?.({ behavior: "smooth", block: "center" });
+
+    const focusable = matched.dataset.errorField
+      ? null
+      : matched.getAttribute("aria-hidden") === "true"
+        ? target.querySelector<HTMLElement>('[role="combobox"]')
+        : matched;
+    focusable?.focus({ preventScroll: true });
+  };
+
+  const onSubmit: SubmitHandler<CreateProjectFormInput> = async ({
+    thumbnailFile,
+    assets,
+    ...data
+  }) => {
+    const gallery: ProjectGalleryRequest = {
+      gallery: assets.map((_, fileIndex) => ({ fileIndex })),
+      assets,
+    };
 
     try {
       await createProject.mutateAsync({
@@ -97,7 +151,9 @@ export function useCreateProjectController() {
     ...projectImages,
     selectedFile,
     imageError,
+    assetsError,
     handleCropComplete,
+    formRef,
     form,
     control: form.control,
     handleSubmit: form.handleSubmit,
@@ -131,6 +187,7 @@ export function useCreateProjectController() {
     setIsError,
     confirmModal,
     cancelForm,
+    onInvalid,
     onSubmit,
     isPending: createProject.isPending,
   };

@@ -53,7 +53,7 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
   const fields = initialMasterData.fields;
   const techStackNames = initialMasterData.techStacks.map(({ name }) => name);
   const {
-    selectedFile, imageError, assetsError, isCroping, selectedAssets,
+    formRef, selectedFile, imageError, assetsError, isCroping, selectedAssets,
     draggedItemIndex, dragOverItemIndex, tempThumbFile, errorMsg, isError,
     setIsError, control, handleSubmit, projectCoursesFields, appendProjectCourses,
     removeProjectCourses, projectTypesFields, appendProjectTypes, removeProjectTypes,
@@ -63,11 +63,11 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
     coAdvisorsFields, appendCoAdvisors, removeCoAdvisors,
     removeAdvisors, handleFileChange, handleCropComplete, handleCropCancel,
     handleAssetsChange, removeAsset, removeAllAssets, handleDragStart,
-    handleDragEnter, handleDragEnd, handleDrop, cancelForm, onSubmit, confirmModal,
+    handleDragEnter, handleDragEnd, handleDrop, cancelForm, onInvalid, onSubmit, confirmModal,
   } = useCreateProjectController();
 
   return (
-    <form className="space-y-4 p-8 relative" onSubmit={handleSubmit(onSubmit)}>
+    <form ref={formRef} className="space-y-4 p-8 relative" onSubmit={handleSubmit(onSubmit, onInvalid)}>
       <Snackbar anchorOrigin={{ vertical: "top", horizontal: "right" }} open={isError} autoHideDuration={4000} onClose={() => setIsError(false)}>
         <Alert severity="error" onClose={() => setIsError(false)} sx={{ width: "100%" }}>{errorMsg}</Alert>
       </Snackbar>
@@ -75,7 +75,7 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
       <div>
         <h3 className="font-bold">ข้อมูลผลงาน</h3>
         <div className="mt-6 mb-8 flex flex-col items-stretch gap-6 md:flex-row md:gap-x-8">
-          <div className="flex w-full shrink-0 flex-col gap-2 md:w-96">
+          <div data-error-field="thumbnailFile" className="flex w-full shrink-0 flex-col gap-2 md:w-96">
             <div className="bg-gray-50 group relative flex min-h-72 flex-1 flex-col items-center justify-center overflow-hidden rounded-xl border border-gray-300">
               {selectedFile ? (
                 <>
@@ -315,7 +315,7 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
           />
         </div>
 
-        <div className="my-10 pt-4">
+        <div data-error-field="assets" className="my-10 pt-4">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-bold">
               รูปภาพเพิ่มเติม (ลากเพื่อเปลี่ยนลำดับรูป) <span className=" text-h4 text-neutral04 font-normal ml-2">{selectedAssets.length} รูป - สูงสุด 10</span>
@@ -328,17 +328,17 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
           </div>
 
           {selectedAssets.length === 0 ? (
-            <div className="w-full flex flex-col items-center justify-center gap-2 p-10 bg-white border-2 border-dashed border-gray-300 rounded-lg min-h-[200px]">
+            <div className="w-full flex flex-col items-center justify-center gap-2 p-10 bg-white border-2 border-dashed border-gray-300 rounded-lg min-h-52">
               <Button variant="contained" component="label">
                 <VisuallyHiddenInput type="file" accept="image/*" multiple onChange={handleAssetsChange} />
                 อัปโหลดรูปภาพ
               </Button>
               {assetsError && (
-                <p className="text-h5 text-accent04">กรุณาอัปโหลดรูปภาพเพิ่มเติมอย่างน้อย 1 รูป</p>
+                <p className="text-sm text-accent04">{assetsError}</p>
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-5 gap-4 items-start rounded-lg min-h-[160px]">
+            <div className="grid grid-cols-5 gap-4 items-start rounded-lg min-h-40">
               {selectedAssets.map((file, index) => (
                 <div
                   key={`${file.name}-${index}`}
@@ -374,6 +374,9 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
               )}
             </div>
           )}
+          {selectedAssets.length > 0 && assetsError && (
+            <p className="mt-2 text-sm text-accent04">{assetsError}</p>
+          )}
         </div>
 
         <div className="my-10 pt-4">
@@ -394,7 +397,7 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
                   <Controller
                     control={control}
                     name={`techStacks.${index}.value`}
-                    render={({ field }) => (
+                    render={({ field, fieldState }) => (
                       <Autocomplete
                         freeSolo
                         options={techStackNames}
@@ -402,7 +405,15 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
                         inputValue={field.value}
                         onChange={(_, value) => field.onChange(typeof value === "string" ? value : "")}
                         onInputChange={(_, value) => field.onChange(value)}
-                        renderInput={(params) => <TextField {...params} label="Tech Stack"/>}
+                        renderInput={(params) => (
+                          <TextField
+                            {...params}
+                            name={field.name}
+                            label="Tech Stack"
+                            error={!!fieldState.error}
+                            helperText={fieldState.error?.message}
+                          />
+                        )}
                       />
                     )}
                   />
@@ -541,7 +552,7 @@ export const FormProjects: FC<FormProjectsProps> = ({ initialCourses, initialMas
 
       <div className="flex flex-row justify-end gap-x-4">
         <Button
-          type="submit"
+          type="button"
           variant="outlined"
           color="primary"
           size="medium"

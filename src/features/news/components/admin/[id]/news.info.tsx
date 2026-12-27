@@ -65,7 +65,6 @@ const NewsInfo = ({ news, categories }: NewsInfoProps) => {
     draggedItemIndex,
     dragOverItemIndex,
     thumbnail,
-    thumbnailImage,
     disabled,
     isPending,
     isError,
@@ -88,10 +87,9 @@ const NewsInfo = ({ news, categories }: NewsInfoProps) => {
 
   const handleFileChange = (
     event: React.ChangeEvent<HTMLInputElement>,
-    target: "card" | "thumbnail" = "card",
   ) => {
     const file = event.target.files?.[0];
-    if (file) handleFileSelection(file, target);
+    if (file) handleFileSelection(file);
     event.target.value = "";
   };
   const handleUploadComplete = handleCropComplete;
@@ -146,7 +144,7 @@ const NewsInfo = ({ news, categories }: NewsInfoProps) => {
       <form className="gap-4 p-4" onSubmit={submit}>
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-6 md:flex-row md:items-stretch">
-            <div className="flex w-full shrink-0 flex-col gap-2 md:w-[400px]">
+            <div className="flex w-full shrink-0 flex-col gap-2 md:w-96">
               <div className="text-neutral04 text-h4 font-medium">
                 ภาพการ์ด
               </div>
@@ -175,16 +173,6 @@ const NewsInfo = ({ news, categories }: NewsInfoProps) => {
                   {errors.thumbnail.message}
                 </p>
               )}
-              <div className="mt-2 text-neutral04 text-h4 font-medium">ภาพหน้าปก/Highlight</div>
-              <div className="group border-neutral03 bg-neutral02 relative flex aspect-[382/254] w-full items-center justify-center overflow-hidden rounded-xl border">
-                <NewsImage source={thumbnailImage ?? thumbnail} alt="ภาพหน้าปก" />
-                {isEdit && <div className="absolute inset-0 flex items-center justify-center bg-neutral05/40 opacity-0 transition-opacity group-hover:opacity-100">
-                  <Button variant="contained" component="label" disabled={isPending}>
-                    อัปโหลดรูปภาพ
-                    <VisuallyHiddenInput type="file" accept="image/*" disabled={isPending} onChange={(event) => handleFileChange(event, "thumbnail")} />
-                  </Button>
-                </div>}
-              </div>
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-4">
               <RHFTextField

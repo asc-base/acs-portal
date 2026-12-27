@@ -30,8 +30,9 @@ const form = {
   coAdvisors: [],
 };
 const thumbnailFile = new File(["image"], "thumbnail.png", { type: "image/png" });
-const createForm = { ...form, thumbnailFile };
-const gallery = { gallery: [{ fileIndex: 0 }], assets: [new File(["image"], "project.png", { type: "image/png" })] };
+const assetFile = new File(["image"], "project.png", { type: "image/png" });
+const createForm = { ...form, thumbnailFile, assets: [assetFile] };
+const gallery = { gallery: [{ fileIndex: 0 }], assets: [assetFile] };
 
 describe("project form schemas", () => {
   it("accepts required metadata, URL values, and the required member groups", () => {
@@ -40,16 +41,39 @@ describe("project form schemas", () => {
   });
 
   it.each([undefined, null])("shows the required image message for %s on create", (image) => {
-    const result = CreateProjectFormSchema.safeParse({ ...form, thumbnailFile: image });
+    const result = CreateProjectFormSchema.safeParse({ ...createForm, thumbnailFile: image });
     expect(result.error?.issues.find((issue) => issue.path[0] === "thumbnailFile")?.message)
       .toBe("กรุณาอัปโหลดรูปภาพ");
   });
 
   it("rejects non-image thumbnail files on create", () => {
     const nonImage = new File(["text"], "doc.txt", { type: "text/plain" });
-    const result = CreateProjectFormSchema.safeParse({ ...form, thumbnailFile: nonImage });
+    const result = CreateProjectFormSchema.safeParse({ ...createForm, thumbnailFile: nonImage });
     expect(result.error?.issues.find((issue) => issue.path[0] === "thumbnailFile")?.message)
       .toBe("รองรับเฉพาะไฟล์รูปภาพเท่านั้น");
+  });
+
+  it("shows both thumbnail and additional image errors together when both are missing", () => {
+    const result = CreateProjectFormSchema.safeParse({ ...form, assets: [] });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.find((issue) => issue.path[0] === "thumbnailFile")?.message)
+      .toBe("กรุณาอัปโหลดรูปภาพ");
+    expect(result.error?.issues.find((issue) => issue.path[0] === "assets")?.message)
+      .toBe("กรุณาอัปโหลดรูปภาพเพิ่มเติมอย่างน้อย 1 รูป");
+  });
+
+  it("rejects non-image additional files and more than 10 additional images on create", () => {
+    const nonImage = new File(["text"], "doc.txt", { type: "text/plain" });
+    const invalidType = CreateProjectFormSchema.safeParse({ ...createForm, assets: [nonImage] });
+    expect(invalidType.error?.issues.find((issue) => issue.path[0] === "assets")?.message)
+      .toBe("รองรับเฉพาะไฟล์รูปภาพเท่านั้น");
+
+    const tooMany = CreateProjectFormSchema.safeParse({
+      ...createForm,
+      assets: Array.from({ length: 11 }, () => assetFile),
+    });
+    expect(tooMany.error?.issues.find((issue) => issue.path[0] === "assets")?.message)
+      .toBe("อัปโหลดรูปภาพเพิ่มเติมได้สูงสุด 10 รูป");
   });
 
   it.each(["projectCourses", "projectTypes", "projectCategories", "techStacks", "students", "advisors"])(

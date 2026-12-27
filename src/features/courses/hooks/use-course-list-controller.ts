@@ -7,6 +7,7 @@ import {
   useCreateCourseBatch,
   useDeleteCourse,
 } from "@/features/courses/client";
+import { isDuplicateError } from "@/features/courses/hooks/use-form-api-error";
 import { CourseSearchSchema } from "@/features/courses/schema/course";
 import type { CourseSearch } from "@/features/courses/schema/course";
 
@@ -91,13 +92,20 @@ export function useCourseListController(initialSearch?: string) {
   };
 
   const handleUploadCourseFile = async (file: File) => {
+    setErrorMessage("");
     try {
       await createCourseBatch.mutateAsync(file);
       router.refresh();
       return true;
     } catch (error) {
       console.error(error);
-      setErrorMessage("ไม่สามารถอัปโหลดข้อมูลรายวิชาได้");
+      if (isDuplicateError(error)) {
+        setErrorMessage(
+          "ไม่สามารถอัปโหลดข้อมูลรายวิชาได้ เนื่องจากมีรหัสวิชาซ้ำกับรายวิชาที่มีอยู่ในหลักสูตรนี้แล้ว",
+        );
+      } else {
+        setErrorMessage("ไม่สามารถอัปโหลดข้อมูลรายวิชาได้");
+      }
       return false;
     }
   };

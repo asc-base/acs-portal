@@ -105,7 +105,7 @@ const NewsInfoComponent = ({ newsInfo, recommendNews }: NewsInfoProps) => {
                     src={img}
                     alt={newsInfo?.title || "news image"}
                     fill
-                    className="object-contain"
+                    className="object-cover"
                     style={index === 0 ? { objectPosition: `${mediaThumbnail?.focalPointX ?? newsInfo.thumbnailFocalPointX ?? 50}% ${mediaThumbnail?.focalPointY ?? newsInfo.thumbnailFocalPointY ?? 50}%` } : undefined}
                     onLoadingComplete={() => markLoaded(index)}
                     onError={() => markLoaded(index)}

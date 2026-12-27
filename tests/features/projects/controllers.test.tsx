@@ -123,6 +123,122 @@ describe("project form controllers", () => {
     act(() => queryClient.clear());
   });
 
+  it("shows both thumbnail and additional image errors together and clears each immediately on upload", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(projectEnvelope(projectFixture)), { headers: { "content-type": "application/json" } }),
+    );
+    const { queryClient, wrapper } = createWrapper();
+    const { result } = renderHook(() => useCreateProjectController(), { wrapper });
+    const thumbnail = image("thumbnail.png");
+    const asset = image("asset-0.png");
+
+    act(() => {
+      setValidForm(result.current.form);
+    });
+    await act(async () => {
+      await result.current.form.handleSubmit(result.current.onSubmit)();
+    });
+
+    expect(result.current.imageError).toBe("กรุณาอัปโหลดรูปภาพ");
+    expect(result.current.assetsError).toBe("กรุณาอัปโหลดรูปภาพเพิ่มเติมอย่างน้อย 1 รูป");
+    expect(fetch).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.handleCropComplete(thumbnail, { x: 0, y: 75 });
+    });
+
+    await waitFor(() => expect(result.current.imageError).toBeUndefined());
+    expect(result.current.assetsError).toBe("กรุณาอัปโหลดรูปภาพเพิ่มเติมอย่างน้อย 1 รูป");
+
+    act(() => {
+      result.current.handleAssetsChange(filesEvent([asset]));
+    });
+
+    await waitFor(() => expect(result.current.assetsError).toBeUndefined());
+    expect(result.current.selectedAssets).toEqual([asset]);
+
+    await act(async () => {
+      await result.current.form.handleSubmit(result.current.onSubmit)();
+    });
+    expect(fetch).toHaveBeenCalledOnce();
+    act(() => queryClient.clear());
+  });
+
+  it("scrolls smoothly to the first invalid field across images, text inputs, and selects on failed submit", async () => {
+    const { queryClient, wrapper } = createWrapper();
+    const { result } = renderHook(() => useCreateProjectController(), { wrapper });
+    const thumbnail = image("thumbnail.png");
+
+    const formElement = document.createElement("form");
+    const thumbnailSection = document.createElement("div");
+    thumbnailSection.dataset.errorField = "thumbnailFile";
+    thumbnailSection.scrollIntoView = vi.fn();
+
+    const titleControl = document.createElement("div");
+    titleControl.className = "MuiFormControl-root";
+    titleControl.scrollIntoView = vi.fn();
+    const titleInput = document.createElement("input");
+    titleInput.setAttribute("name", "title");
+    titleInput.focus = vi.fn();
+    titleControl.append(titleInput);
+
+    const courseControl = document.createElement("div");
+    courseControl.className = "MuiFormControl-root";
+    courseControl.scrollIntoView = vi.fn();
+    const courseCombobox = document.createElement("div");
+    courseCombobox.setAttribute("role", "combobox");
+    courseCombobox.focus = vi.fn();
+    const courseHiddenInput = document.createElement("input");
+    courseHiddenInput.setAttribute("name", "projectCourses.0.value");
+    courseHiddenInput.setAttribute("aria-hidden", "true");
+    courseControl.append(courseCombobox, courseHiddenInput);
+
+    const assetsSection = document.createElement("div");
+    assetsSection.dataset.errorField = "assets";
+    assetsSection.scrollIntoView = vi.fn();
+
+    formElement.append(thumbnailSection, titleControl, courseControl, assetsSection);
+    result.current.formRef.current = formElement;
+
+    act(() => {
+      setValidForm(result.current.form);
+    });
+    await act(async () => {
+      await result.current.form.handleSubmit(result.current.onSubmit, result.current.onInvalid)();
+    });
+    expect(thumbnailSection.scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+
+    act(() => {
+      result.current.handleCropComplete(thumbnail, { x: 0, y: 75 });
+      result.current.form.setValue("title", "");
+    });
+    await act(async () => {
+      await result.current.form.handleSubmit(result.current.onSubmit, result.current.onInvalid)();
+    });
+    expect(titleControl.scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+    expect(titleInput.focus).toHaveBeenCalledWith({ preventScroll: true });
+
+    act(() => {
+      result.current.form.setValue("title", "Project");
+      result.current.form.setValue("projectCourses", [{ value: 0 }]);
+    });
+    await act(async () => {
+      await result.current.form.handleSubmit(result.current.onSubmit, result.current.onInvalid)();
+    });
+    expect(courseControl.scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+    expect(courseCombobox.focus).toHaveBeenCalledWith({ preventScroll: true });
+
+    act(() => {
+      result.current.form.setValue("projectCourses", [{ value: 3 }]);
+    });
+    await act(async () => {
+      await result.current.form.handleSubmit(result.current.onSubmit, result.current.onInvalid)();
+    });
+    expect(assetsSection.scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+
+    act(() => queryClient.clear());
+  });
+
   it("replaces relations and reorders retained and uploaded gallery images", async () => {
     const project: IProject = {
       ...projectFixture,
