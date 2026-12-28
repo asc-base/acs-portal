@@ -282,6 +282,7 @@ const CreateNewsForm = ({ categories }: CreateNewsProps) => {
                 label="วันที่สิ้นสุด"
                 format="D MMMM BBBB"
                 placeholder="เลือกวันที่สิ้นสุด"
+                minDateField="startDate"
               />
             </div>
           </div>

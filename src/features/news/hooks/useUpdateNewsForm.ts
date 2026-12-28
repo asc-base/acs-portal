@@ -68,6 +68,19 @@ export function useUpdateNewsForm(news: INews) {
   });
 
   const thumbnail = watch("thumbnail");
+  const startDate = watch("startDate");
+  const dueDate = watch("dueDate");
+  const prevDatesRef = useRef({ startDate, dueDate });
+
+  useEffect(() => {
+    const prev = prevDatesRef.current;
+    if (prev.startDate === startDate && prev.dueDate === dueDate) return;
+    prevDatesRef.current = { startDate, dueDate };
+    if (!isEdit) return;
+    if (dueDate || getFieldState("dueDate").invalid) {
+      void trigger("dueDate");
+    }
+  }, [startDate, dueDate, isEdit, getFieldState, trigger]);
   const isPending = mutation.isPending;
   const originalAssets = savedAssets(savedNews);
   const assetsChanged =

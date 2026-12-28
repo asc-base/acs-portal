@@ -53,6 +53,19 @@ export function useCreateNewsForm() {
     },
   });
 
+  const startDate = watch("startDate");
+  const dueDate = watch("dueDate");
+  const prevDatesRef = useRef({ startDate, dueDate });
+
+  useEffect(() => {
+    const prev = prevDatesRef.current;
+    if (prev.startDate === startDate && prev.dueDate === dueDate) return;
+    prevDatesRef.current = { startDate, dueDate };
+    if (dueDate || getFieldState("dueDate").invalid) {
+      void trigger("dueDate");
+    }
+  }, [startDate, dueDate, getFieldState, trigger]);
+
   const onInvalid: SubmitErrorHandler<CreateNewsInputs> = (errors) => {
     const matched = Array.from(
       formRef.current?.querySelectorAll<HTMLElement>("[data-error-field], [name]") ?? [],
