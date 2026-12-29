@@ -76,7 +76,9 @@ const ProfessorsListComponent = ({
                 ))}
               </div>
 
-              {data.totalRecords > data.pageSize && (
+              {data.pageSize != null &&
+                data.pageSize > 0 &&
+                data.totalRecords > data.pageSize && (
                 <div className="mt-6 flex items-center justify-center">
                   <Pagination
                     shape="rounded"

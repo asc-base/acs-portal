@@ -102,6 +102,7 @@ export const ProfessorSearchSchema = z.object({
 export const ProfessorPageSchema = z.object({
   rows: ProfessorResponseSchema.array(),
   ...PageMetadataSchema.shape,
+  pageSize: z.number().nullable(),
 });
 
 export type CreateProfessorInputs = z.input<typeof CreateProfessorSchema>;
