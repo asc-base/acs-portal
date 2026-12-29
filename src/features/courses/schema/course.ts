@@ -93,6 +93,7 @@ export const CourseSchema = z.object({
 export const CoursePageSchema = z.object({
   rows: z.array(CourseSchema),
   ...PageMetadataSchema.shape,
+  pageSize: z.number().nullable(),
 });
 
 export const CourseResponseSchema = z

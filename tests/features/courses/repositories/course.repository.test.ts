@@ -65,6 +65,29 @@ describe("course query construction", () => {
     );
   });
 
+  it("parses an unpaginated course response when pageSize is null", async () => {
+    const payload = response({
+      rows: [] as ICourse[],
+      totalRecords: 0,
+      page: 1,
+      pageSize: null,
+    });
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(payload), {
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    const repository = new CourseRepository("https://api.example.test");
+
+    await expect(repository.getCourse({ curriculumID: 1 })).resolves.toEqual(
+      payload,
+    );
+    expect(fetch).toHaveBeenCalledWith(
+      "https://api.example.test/v1/courses?curriculumID=1",
+      expect.objectContaining({ method: "GET" }),
+    );
+  });
+
   it("rejects malformed course pages at the repository boundary", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(

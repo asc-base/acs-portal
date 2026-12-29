@@ -124,6 +124,24 @@ describe("course schemas", () => {
       }).data,
     ).toEqual(courseResponse);
     expect(
+      CoursePageResponseSchema.parse({
+        status: 200,
+        data: {
+          rows: [courseResponse],
+          totalRecords: 1,
+          page: 1,
+          pageSize: null,
+        },
+        msg: "OK",
+        err: null,
+      }).data,
+    ).toEqual({
+      rows: [courseResponse],
+      totalRecords: 1,
+      page: 1,
+      pageSize: null,
+    });
+    expect(
       CoursePageResponseSchema.safeParse({
         status: 200,
         data: {
@@ -131,6 +149,19 @@ describe("course schemas", () => {
           totalRecords: 1,
           page: 1,
           pageSize: 10,
+        },
+        msg: "OK",
+        err: null,
+      }).success,
+    ).toBe(false);
+    expect(
+      CoursePageResponseSchema.safeParse({
+        status: 200,
+        data: {
+          rows: [courseResponse],
+          totalRecords: 1,
+          page: 1,
+          pageSize: "10",
         },
         msg: "OK",
         err: null,

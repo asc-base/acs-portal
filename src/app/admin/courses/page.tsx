@@ -30,24 +30,24 @@ const page = async ({ searchParams }: PageProps) => {
   });
 
   const { rows, pageSize, page, totalRecords } = await courseService.getCourse(query);
-  
+
   const { typeCourses } = await masterDataService.getMasterData();
 
   const curriculum = await curriculumService.getCurriculumById(query.curriculumID!)
 
   if (!curriculum) {
-  return (
-    <div className="flex items-center justify-center h-screen">
-      <h2 className="font-bold">No curriculum information</h2>
-    </div>
-  );
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <h2 className="font-bold">No curriculum information</h2>
+      </div>
+    );
   }
 
   return (
     <CoursesLandingpage
       courses={rows}
       totalRecords={totalRecords}
-      pageSize={pageSize}
+      pageSize={pageSize ?? query.pageSize ?? 7}
       page={page}
       curriculumID={query.curriculumID!}
       search={query.search}
