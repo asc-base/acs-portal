@@ -30,7 +30,7 @@ const page = async ({ searchParams }: PageProps) => {
     <ClassBookListComponents
       classbooks={rows}
       totalRecords={totalRecords}
-      pageSize={pageSize}
+      pageSize={pageSize ?? (Number(query.pageSize) || 12)}
       page={page}
       sortBy={query.sortBy}
       search={query.search}

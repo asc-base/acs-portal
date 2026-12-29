@@ -117,6 +117,27 @@ describe("classbook boundary schemas", () => {
       }).rows,
     ).toEqual([classbook]);
     expect(
+      ClassBookPageSchema.parse({
+        rows: [classbook],
+        totalRecords: 1,
+        page: 1,
+        pageSize: null,
+      }),
+    ).toEqual({
+      rows: [classbook],
+      totalRecords: 1,
+      page: 1,
+      pageSize: null,
+    });
+    expect(
+      ClassBookPageSchema.safeParse({
+        rows: [classbook],
+        totalRecords: 1,
+        page: 1,
+        pageSize: "10",
+      }).success,
+    ).toBe(false);
+    expect(
       ClassBookSchema.safeParse({ ...classbook, thumbnailURL: undefined })
         .success,
     ).toBe(false);

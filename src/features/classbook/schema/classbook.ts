@@ -61,6 +61,7 @@ export const ClassBookSchema = z.object({
 export const ClassBookPageSchema = z.object({
   rows: z.array(ClassBookSchema),
   ...PageMetadataSchema.shape,
+  pageSize: z.number().nullable(),
 });
 
 export const ClassBookResponseSchema = z

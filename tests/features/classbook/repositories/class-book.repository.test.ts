@@ -81,6 +81,24 @@ describe("classbook responses", () => {
     );
   });
 
+  it("parses an unpaginated list response when pageSize is null", async () => {
+    const payload = response({ ...page, pageSize: null });
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(payload), {
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    const repository = new ClassBookRepository("https://api.example.test");
+
+    await expect(
+      repository.getClassBooks({ orderBy: "createdAt", sortBy: "desc" }),
+    ).resolves.toEqual(payload);
+    expect(fetch).toHaveBeenCalledWith(
+      "https://api.example.test/v1/class-books?searchBy=classof&orderBy=createdAt&sortBy=desc",
+      expect.objectContaining({ method: "GET" }),
+    );
+  });
+
   it("preserves a missing book result", async () => {
     const http = new HttpHelper();
     const get = vi.spyOn(http, "get").mockResolvedValue(null as never);
