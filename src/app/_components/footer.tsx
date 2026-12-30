@@ -6,11 +6,22 @@ import FacebookIcon from "@mui/icons-material/Facebook";
 import InstagramIcon from "@mui/icons-material/Instagram";
 import YouTubeIcon from "@mui/icons-material/YouTube";
 import { ICurriculum } from "@/features/curriculum/domain/curriculum";
+import { useMasterData } from "@/features/master-data/client";
 
 interface FooterProps {
   curriculums?: ICurriculum[];
 }
 export const Footer = ({ curriculums = [] }: FooterProps) => {
+  const { data: masterData } = useMasterData();
+  const newsCategories = [
+    "ANNOUNCEMENT",
+    "STUDENT_ACHIEVEMENT",
+    "STUDENT_ACTIVITY",
+  ]
+    .map((code) =>
+      masterData?.newsCategories.find((category) => category.code === code),
+    )
+    .filter((category) => category !== undefined);
   const linkIcons = [
     {
       icon: <FacebookIcon />,
@@ -83,15 +94,14 @@ export const Footer = ({ curriculums = [] }: FooterProps) => {
             <h4 className="text-secondary01 font-bold whitespace-nowrap">
               ข่าวสารและกิจกรรม
             </h4>
-            <Link href="/news?category=ข่าวสารและกิจกรรม&page=1&pageSize=12">
-              <h5 className="text-neutral01">ประชาสัมพันธ์</h5>
-            </Link>
-            <Link href="/news?category=ความสำเร็จสาขาวิชา&page=1&pageSize=12">
-              <h5 className="text-neutral01">ความสำเร็จสาขาวิชา</h5>
-            </Link>
-            <Link href="/news?category=งานกิจกรรมนักศึกษา&page=1&pageSize=12">
-              <h5 className="text-neutral01">งานกิจกรรมนักศึกษา</h5>
-            </Link>
+            {newsCategories.map((category) => (
+              <Link
+                key={category.id}
+                href={`/news?category=${encodeURIComponent(category.name)}&page=1&pageSize=12&newsCategoryId=${category.id}`}
+              >
+                <h5 className="text-neutral01">{category.name}</h5>
+              </Link>
+            ))}
           </div>
 
           <div className="flex min-w-[120px] flex-1 flex-col gap-2">
