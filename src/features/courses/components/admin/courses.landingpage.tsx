@@ -9,7 +9,7 @@ import { useCourseListController } from "@/features/courses/hooks/use-course-lis
 interface CoursesLandingPageProps {
   courses: ICourse[];
   totalRecords: number;
-  pageSize: number;
+  pageSize: number | null;
   page: number;
   curriculumID: number;
   typeCourses: TypeCourse[];

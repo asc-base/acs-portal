@@ -66,9 +66,27 @@ describe("course query construction", () => {
   });
 
   it("parses an unpaginated course response when pageSize is null", async () => {
+    const course: ICourse = {
+      id: 7,
+      courseCode: "CS101",
+      courseNameTh: "การเขียนโปรแกรมเบื้องต้น 1",
+      courseNameEn: "Introduction to Programming (1)",
+      credits: "3 (3-0-6)",
+      detail: "An introductory course",
+      typeCourse: { id: 1, type: "Core", description: "Core course" },
+      curriculum: {
+        id: 1,
+        year: "2026",
+        title: "Computer Science",
+        documentURL: "https://example.test/curriculum.pdf",
+        description: "Undergraduate curriculum",
+        thumbnailURL: "https://example.test/curriculum.png",
+      },
+      prerequisites: [],
+    };
     const payload = response({
-      rows: [] as ICourse[],
-      totalRecords: 0,
+      rows: [course],
+      totalRecords: 1,
       page: 1,
       pageSize: null,
     });
@@ -85,6 +103,25 @@ describe("course query construction", () => {
     expect(fetch).toHaveBeenCalledWith(
       "https://api.example.test/v1/courses?curriculumID=1",
       expect.objectContaining({ method: "GET" }),
+    );
+  });
+
+  it("parses an empty unpaginated course response when pageSize is null", async () => {
+    const payload = response({
+      rows: [] as ICourse[],
+      totalRecords: 0,
+      page: 1,
+      pageSize: null,
+    });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(payload), {
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    const repository = new CourseRepository("https://api.example.test");
+
+    await expect(repository.getCourse({ curriculumID: 1 })).resolves.toEqual(
+      payload,
     );
   });
 

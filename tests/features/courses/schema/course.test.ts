@@ -142,6 +142,24 @@ describe("course schemas", () => {
       pageSize: null,
     });
     expect(
+      CoursePageResponseSchema.parse({
+        status: 200,
+        data: {
+          rows: [],
+          totalRecords: 0,
+          page: 1,
+          pageSize: null,
+        },
+        msg: "OK",
+        err: null,
+      }).data,
+    ).toEqual({
+      rows: [],
+      totalRecords: 0,
+      page: 1,
+      pageSize: null,
+    });
+    expect(
       CoursePageResponseSchema.safeParse({
         status: 200,
         data: {

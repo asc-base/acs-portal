@@ -49,7 +49,7 @@ interface CourseTableComponentsProps {
   curriculumID: number;
   totalRecords: number;
   page: number;
-  pageSize: number;
+  pageSize: number | null;
   handleNextPage: (page: number) => void;
   typeCourses: TypeCourse[];
   typeCourseID?: number;
@@ -254,7 +254,7 @@ const CourseTableComponents = ({ courses, onSort, sortBy, orderBy, control, watc
         </Table>
       </TableContainer>
 
-      {totalRecords > 0 && (
+      {totalRecords > 0 && pageSize != null && pageSize > 0 && (
         <div className="mt-auto mb-6 flex justify-center">
           <Pagination
             shape="rounded"
