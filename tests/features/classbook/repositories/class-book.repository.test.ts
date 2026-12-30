@@ -99,6 +99,20 @@ describe("classbook responses", () => {
     );
   });
 
+  it("parses an empty unpaginated list response when pageSize is null", async () => {
+    const payload = response({ rows: [], totalRecords: 0, page: 1, pageSize: null });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(payload), {
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    const repository = new ClassBookRepository("https://api.example.test");
+
+    await expect(
+      repository.getClassBooks({ orderBy: "createdAt", sortBy: "desc" }),
+    ).resolves.toEqual(payload);
+  });
+
   it("preserves a missing book result", async () => {
     const http = new HttpHelper();
     const get = vi.spyOn(http, "get").mockResolvedValue(null as never);

@@ -130,6 +130,19 @@ describe("classbook boundary schemas", () => {
       pageSize: null,
     });
     expect(
+      ClassBookPageSchema.parse({
+        rows: [],
+        totalRecords: 0,
+        page: 1,
+        pageSize: null,
+      }),
+    ).toEqual({
+      rows: [],
+      totalRecords: 0,
+      page: 1,
+      pageSize: null,
+    });
+    expect(
       ClassBookPageSchema.safeParse({
         rows: [classbook],
         totalRecords: 1,

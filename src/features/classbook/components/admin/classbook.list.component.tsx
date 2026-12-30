@@ -23,7 +23,7 @@ import { useClassBookListController } from "@/features/classbook/hooks/use-class
 interface ClassBookListComponentsProps {
   classbooks: IClassBook[];
   totalRecords: number;
-  pageSize: number;
+  pageSize: number | null;
   page: number;
   sortBy?: string;
   search?: string;
@@ -69,8 +69,8 @@ const ClassBookListComponents = ({ classbooks, totalRecords, pageSize, page, sor
             startIcon={<SearchIcon />}
             endIcon={
               watchedSearch ? (
-                <CloseIcon 
-                  onClick={handleResetSearch} 
+                <CloseIcon
+                  onClick={handleResetSearch}
                   sx={{ cursor: "pointer" }}
                 />
               ) : (
@@ -137,7 +137,7 @@ const ClassBookListComponents = ({ classbooks, totalRecords, pageSize, page, sor
           </div>
         )}
 
-        {totalRecords > 0 && (
+        {totalRecords > 0 && pageSize != null && pageSize > 0 && (
           <div className="mt-auto pt-10">
             <Pagination
               shape="rounded"
