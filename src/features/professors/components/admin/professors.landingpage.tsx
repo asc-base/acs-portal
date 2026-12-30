@@ -14,7 +14,7 @@ import { useProfessorListController } from "@/features/professors/hooks/useProfe
 interface ProfessorLandingProps {
   professor: IProfessor[];
   totalRecords: number;
-  pageSize: number;
+  pageSize: number | null;
   page: number;
 }
 
@@ -107,7 +107,7 @@ const ProfessorLandingpage = ({ professor, totalRecords, pageSize, page }: Profe
         />
       </div>
 
-      {totalRecords > 0 && (
+      {totalRecords > 0 && pageSize != null && pageSize > 0 && (
         <div className="mt-auto flex justify-center py-4">
           <Pagination
             shape="rounded"

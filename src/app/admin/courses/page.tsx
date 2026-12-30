@@ -47,7 +47,7 @@ const page = async ({ searchParams }: PageProps) => {
     <CoursesLandingpage
       courses={rows}
       totalRecords={totalRecords}
-      pageSize={pageSize ?? query.pageSize ?? 7}
+      pageSize={pageSize}
       page={page}
       curriculumID={query.curriculumID!}
       search={query.search}
