@@ -136,6 +136,27 @@ describe("create news form controller", () => {
     await waitFor(() => expect(result.current.errors.dueDate).toBeUndefined());
   });
 
+  it("validates dueDate against startDate immediately even before thumbnail is uploaded", async () => {
+    const { result } = renderHook(() => useCreateNewsForm(), { wrapper });
+
+    act(() => {
+      result.current.setValue("startDate", "2026-12-21T08:00:00.000Z");
+      result.current.setValue("dueDate", "2026-12-14T08:00:00.000Z");
+    });
+
+    await waitFor(() =>
+      expect(result.current.errors.dueDate?.message).toBe(
+        "วันที่สิ้นสุดต้องไม่น้อยกว่าวันที่เริ่มต้น",
+      ),
+    );
+
+    act(() => {
+      result.current.setValue("dueDate", "2026-12-21T08:00:00.000Z");
+    });
+
+    await waitFor(() => expect(result.current.errors.dueDate).toBeUndefined());
+  });
+
   it("scrolls to the first invalid field in DOM order across image and text inputs", async () => {
     const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(response());
     const { result } = renderHook(() => useCreateNewsForm(), { wrapper });
