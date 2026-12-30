@@ -4,6 +4,7 @@ import Papa from "papaparse";
 import { useCreateStudentBatch } from "@/features/students/client";
 import type { CreateStudentCsv } from "@/features/students/schema/student-csv";
 import { useImportStudentStore } from "@/features/students/store/preview-data";
+import { getStudentBatchErrorMessage } from "@/features/students/hooks/student-batch-error";
 import type { UploadStatus } from "@/features/students/components/admin/uploadStudentFileModal";
 
 function mapCsvRow(row: Record<string, string | undefined>): CreateStudentCsv {
@@ -35,6 +36,7 @@ export function useStudentCsvUploadController(classBookID: number) {
   const createStudentBatch = useCreateStudentBatch();
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<UploadStatus | null>(null);
+  const [uploadErrorDescription, setUploadErrorDescription] = useState<string | undefined>(undefined);
   const [errorMessage, setErrorMessage] = useState("");
   const operationInProgress = useRef(false);
 
@@ -65,10 +67,12 @@ export function useStudentCsvUploadController(classBookID: number) {
     }
 
     setUploadStatus("loading");
+    setUploadErrorDescription(undefined);
     try {
       await createStudentBatch.mutateAsync({ classBookID: Number(classBookID), file });
       setUploadStatus("success");
-    } catch {
+    } catch (error) {
+      setUploadErrorDescription(getStudentBatchErrorMessage(error));
       setUploadStatus("error");
     } finally {
       operationInProgress.current = false;
@@ -80,16 +84,22 @@ export function useStudentCsvUploadController(classBookID: number) {
     openUploadModal: () => setIsUploadModalOpen(true),
     closeUploadModal: () => setIsUploadModalOpen(false),
     uploadStatus,
+    uploadErrorDescription,
     errorMessage,
     closeError: () => setErrorMessage(""),
     handleUpload,
     retryUpload: () => {
       setUploadStatus(null);
+      setUploadErrorDescription(undefined);
       setIsUploadModalOpen(true);
     },
-    closeUploadProgress: () => setUploadStatus(null),
+    closeUploadProgress: () => {
+      setUploadStatus(null);
+      setUploadErrorDescription(undefined);
+    },
     confirmUpload: () => {
       setUploadStatus(null);
+      setUploadErrorDescription(undefined);
       router.refresh();
     },
   };

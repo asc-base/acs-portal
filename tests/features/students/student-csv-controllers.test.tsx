@@ -3,6 +3,10 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  BATCH_DUPLICATE_EMAIL_MESSAGE,
+  BATCH_DUPLICATE_STUDENT_CODE_MESSAGE,
+} from "@/features/students/hooks/student-batch-error";
 import { useStudentCsvUploadController } from "@/features/students/hooks/use-student-csv-upload-controller";
 import { useStudentCsvPreviewController } from "@/features/students/hooks/use-student-csv-preview-controller";
 import { useImportStudentStore } from "@/features/students/store/preview-data";
@@ -103,6 +107,29 @@ describe("student CSV upload controller", () => {
     act(() => result.current.confirmUpload());
     expect(router.refresh).toHaveBeenCalledOnce();
   });
+
+  it("exposes duplicate email error description when direct file upload conflicts", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          status: 409,
+          data: null,
+          msg: "A student with this email already exists",
+          err: "DUPLICATE_DATA_ERROR",
+        }),
+        { status: 409, headers: { "content-type": "application/json" } },
+      ),
+    );
+    const { result } = renderHook(() => useStudentCsvUploadController(3), { wrapper });
+    const file = new File(["sheet"], "students.xlsx", {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+
+    await act(async () => result.current.handleUpload(file));
+
+    expect(result.current.uploadStatus).toBe("error");
+    expect(result.current.uploadErrorDescription).toBe(BATCH_DUPLICATE_EMAIL_MESSAGE);
+  });
 });
 
 describe("student CSV preview controller", () => {
@@ -110,7 +137,12 @@ describe("student CSV preview controller", () => {
     useImportStudentStore.getState().setImportData([
       validStudent,
       { ...validStudent, studentCode: "bad", email: "invalid" },
-      { ...validStudent, studentCode: ` ${validStudent.studentCode} `, firstNameTh: "คนซ้ำ" },
+      {
+        ...validStudent,
+        studentCode: ` ${validStudent.studentCode} `,
+        email: "duplicate-code@example.com",
+        firstNameTh: "คนซ้ำ",
+      },
     ]);
     const { result } = renderHook(() => useStudentCsvPreviewController(3), { wrapper });
 
@@ -170,7 +202,33 @@ describe("student CSV preview controller", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it("opens the CSV import error modal when the backend rejects a duplicate student code", async () => {
+  it("detects duplicate emails within CSV preview rows and blocks submission until resolved", async () => {
+    useImportStudentStore.getState().setImportData([
+      validStudent,
+      {
+        ...validStudent,
+        studentCode: "64000000002",
+        email: " STUDENT@EXAMPLE.COM ",
+        firstNameTh: "คนที่สอง",
+      },
+    ]);
+    const { result } = renderHook(() => useStudentCsvPreviewController(3), { wrapper });
+
+    expect(result.current.duplicateEmails).toEqual(["student@example.com"]);
+    expect(result.current.isSubmitDisabled).toBe(true);
+    expect(result.current.alert.open).toBe(true);
+    expect(result.current.alert.message).toContain("อีเมลซ้ำ");
+
+    const fetch = vi.spyOn(globalThis, "fetch");
+    await act(async () => result.current.onSubmit());
+    expect(fetch).not.toHaveBeenCalled();
+
+    act(() => result.current.updateStudentRow(1, "email", "second@example.com"));
+    expect(result.current.duplicateEmails).toEqual([]);
+    expect(result.current.isSubmitDisabled).toBe(false);
+  });
+
+  it("opens the CSV import error modal with specific message when backend rejects duplicate student code", async () => {
     useImportStudentStore.getState().setImportData([validStudent]);
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       envelope({ message: "Student codes already exist: 64000000001" }, 409),
@@ -180,6 +238,30 @@ describe("student CSV preview controller", () => {
     await act(async () => result.current.onSubmit());
 
     await waitFor(() => expect(result.current.isImportErrorOpen).toBe(true));
+    expect(result.current.importErrorMessage).toBe(BATCH_DUPLICATE_STUDENT_CODE_MESSAGE);
+    expect(result.current.confirmModal?.type).not.toBe("success");
+    expect(useImportStudentStore.getState().importData).toEqual([validStudent]);
+  });
+
+  it("opens the CSV import error modal with specific message when backend rejects duplicate email", async () => {
+    useImportStudentStore.getState().setImportData([validStudent]);
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          status: 409,
+          data: null,
+          msg: "A student with this email already exists",
+          err: "DUPLICATE_DATA_ERROR",
+        }),
+        { status: 409, headers: { "content-type": "application/json" } },
+      ),
+    );
+    const { result } = renderHook(() => useStudentCsvPreviewController(3), { wrapper });
+
+    await act(async () => result.current.onSubmit());
+
+    await waitFor(() => expect(result.current.isImportErrorOpen).toBe(true));
+    expect(result.current.importErrorMessage).toBe(BATCH_DUPLICATE_EMAIL_MESSAGE);
     expect(result.current.confirmModal?.type).not.toBe("success");
     expect(useImportStudentStore.getState().importData).toEqual([validStudent]);
   });
