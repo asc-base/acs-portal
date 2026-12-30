@@ -95,33 +95,18 @@ export const Footer = ({ curriculums = [] }: FooterProps) => {
           </div>
 
           <div className="flex min-w-[120px] flex-1 flex-col gap-2">
-            {/*
-                         <Link
-                            href="#"*/}
-            <h4 className="text-secondary01 font-bold whitespace-nowrap">
-              ผลงานนักศึกษา
-            </h4>
-            {/* </Link>
-                         <Link
-                            href="#" */}
-            <h4 className="text-secondary01 font-bold">ทำเนียบรุ่น</h4>
-            {/* </Link>
-                         <Link
-                            href="#" */}
+            <Link href="/project?sortBy=createdAt&sortOrder=desc">
+              <h4 className="text-secondary01 font-bold whitespace-nowrap">
+                ผลงานนักศึกษา
+              </h4>
+            </Link>
             <h4 className="text-secondary01 font-bold">เกี่ยวกับเรา</h4>
-            {/* </Link>
-                         <Link
-                            href="#" */}
-            <h5 className="text-neutral01">คณาจารย์</h5>
-            {/* </Link>
-                         <Link
-                            href="#" */}
-            <h5 className="text-neutral01">ประวัติสาขา</h5>
-            {/* </Link>
-                         <Link
-                            href="#" */}
-            <h5 className="text-neutral01">บรรยากาศในสาขา</h5>
-            {/* </Link> */}
+            <Link href="/classbook">
+              <h5 className="text-neutral01">ทำเนียบรุ่น</h5>
+            </Link>
+            <Link href="/professors?page=1&pageSize=12">
+              <h5 className="text-neutral01">บุคลากร</h5>
+            </Link>
           </div>
 
           <div className="flex min-w-[220px] flex-1 flex-col gap-2">
