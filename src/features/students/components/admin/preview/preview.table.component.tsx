@@ -29,12 +29,14 @@ export default function Preview_table_component({ classBookID }: PreviewStudents
   const {
     students,
     duplicateIds,
+    duplicateEmails,
     rowErrors,
     isSubmitDisabled,
     alert,
     confirmModal,
     editingIndex,
     isImportErrorOpen,
+    importErrorMessage,
     closeImportError,
     onSubmit,
     onCloseAlert,
@@ -92,7 +94,9 @@ export default function Preview_table_component({ classBookID }: PreviewStudents
             <TableBody>
               {students.length > 0 ? (
                 students.map((student, index) => {
-                  const isDuplicate = duplicateIds.includes(student.studentCode.trim());
+                  const isDuplicate =
+                    duplicateIds.includes(student.studentCode.trim()) ||
+                    duplicateEmails.includes(student.email.trim().toLowerCase());
                   const isEditing = editingIndex === index;
                   const hasRowError = rowErrors.some((error) => error.startsWith(`แถว ${index + 2}:`));
                   return (
@@ -198,6 +202,7 @@ export default function Preview_table_component({ classBookID }: PreviewStudents
       <UploadProgressModal
         isOpen={isImportErrorOpen}
         status="error"
+        description={importErrorMessage}
         onClose={closeImportError}
         onConfirm={closeImportError}
         onRetry={onBack}

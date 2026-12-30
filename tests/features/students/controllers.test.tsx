@@ -6,8 +6,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { authQueryKeys } from "@/features/auth/client";
 import { useAuthStore } from "@/features/auth/store/auth";
 import { useCreateStudentController } from "@/features/students/hooks/use-create-student-controller";
+import { useUpdateStudentController } from "@/features/students/hooks/use-update-student-controller";
 import { useStudentListController } from "@/features/students/hooks/use-student-list-controller";
 import { useStudentProfileController } from "@/features/students/hooks/use-student-profile-controller";
+import {
+  DUPLICATE_EMAIL_MESSAGE,
+  DUPLICATE_STUDENT_CODE_MESSAGE,
+} from "@/shared/lib/http";
 
 const { router, searchParams } = vi.hoisted(() => ({
   router: { push: vi.fn() },
@@ -371,14 +376,7 @@ describe("update student controller", () => {
       () =>
         useUpdateStudentController(3, {
           ...student,
-          prefix: {
-            id: 1,
-            sequence: 1,
-            nameTh: "นาย",
-            nameEn: "Mr.",
-            shortNameTh: "นาย",
-            shortNameEn: "Mr.",
-          },
+          prefix: { id: 1, nameTh: "นาย", shortNameEn: "Mr." },
           firstNameEn: "Somchai",
           lastNameEn: "Jaidee",
           nickName: "ชาย",
