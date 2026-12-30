@@ -6,8 +6,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { authQueryKeys } from "@/features/auth/client";
 import { useAuthStore } from "@/features/auth/store/auth";
 import { useCreateStudentController } from "@/features/students/hooks/use-create-student-controller";
+import { useUpdateStudentController } from "@/features/students/hooks/use-update-student-controller";
 import { useStudentListController } from "@/features/students/hooks/use-student-list-controller";
 import { useStudentProfileController } from "@/features/students/hooks/use-student-profile-controller";
+import {
+  DUPLICATE_EMAIL_MESSAGE,
+  DUPLICATE_STUDENT_CODE_MESSAGE,
+} from "@/shared/lib/http";
 
 const { router, searchParams } = vi.hoisted(() => ({
   router: { push: vi.fn() },
@@ -237,6 +242,166 @@ describe("create student controller", () => {
     expect(request?.get("imageFocalPointX")).toBe("0");
     expect(request?.get("imageFocalPointY")).toBe("100");
     expect(result.current.confirmModal?.type).toBe("success");
+  });
+
+  it("shows duplicate email error on both email field and alert when backend returns 409", async () => {
+    mockFetch((url, init) => {
+      if (url.endsWith("/v1/master-data")) {
+        return envelope({ roles: [], typeCourses: [], prefixes: [], newsCategories: [], fields: [], categories: [], projectTypes: [] });
+      }
+      if (url.endsWith("/v1/students") && init?.method === "POST") {
+        return new Response(
+          JSON.stringify({
+            status: 409,
+            data: null,
+            msg: "A student with this email already exists",
+            err: "DUPLICATE_DATA_ERROR",
+          }),
+          { status: 409, headers: { "content-type": "application/json" } },
+        );
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    const { result } = renderHook(() => useCreateStudentController(3), { wrapper });
+    act(() => {
+      result.current.form.setValue("prefixID", 1);
+      result.current.form.setValue("firstNameTh", "สมชาย");
+      result.current.form.setValue("lastNameTh", "ใจดี");
+      result.current.form.setValue("firstNameEn", "Somchai");
+      result.current.form.setValue("lastNameEn", "Jaidee");
+      result.current.form.setValue("studentCode", "64000000001");
+      result.current.form.setValue("email", "student@example.com");
+    });
+
+    await act(async () => {
+      await result.current.form.handleSubmit(result.current.onSubmit)();
+    });
+
+    expect(result.current.form.formState.errors.email?.message).toBe(DUPLICATE_EMAIL_MESSAGE);
+    expect(result.current.isError).toBe(true);
+    expect(result.current.errorMessage).toBe(DUPLICATE_EMAIL_MESSAGE);
+    expect(result.current.confirmModal).toBeNull();
+  });
+
+  it("sets duplicate studentCode error without flagging email when student code conflicts", async () => {
+    mockFetch((url, init) => {
+      if (url.endsWith("/v1/master-data")) {
+        return envelope({ roles: [], typeCourses: [], prefixes: [], newsCategories: [], fields: [], categories: [], projectTypes: [] });
+      }
+      if (url.endsWith("/v1/students") && init?.method === "POST") {
+        return new Response(
+          JSON.stringify({
+            status: 409,
+            data: null,
+            msg: "A student with this student code already exists",
+            err: "DUPLICATE_DATA_ERROR",
+          }),
+          { status: 409, headers: { "content-type": "application/json" } },
+        );
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    const { result } = renderHook(() => useCreateStudentController(3), { wrapper });
+    act(() => {
+      result.current.form.setValue("prefixID", 1);
+      result.current.form.setValue("firstNameTh", "สมชาย");
+      result.current.form.setValue("lastNameTh", "ใจดี");
+      result.current.form.setValue("firstNameEn", "Somchai");
+      result.current.form.setValue("lastNameEn", "Jaidee");
+      result.current.form.setValue("studentCode", "64000000001");
+      result.current.form.setValue("email", "student@example.com");
+    });
+
+    await act(async () => {
+      await result.current.form.handleSubmit(result.current.onSubmit)();
+    });
+
+    expect(result.current.form.formState.errors.studentCode?.message).toBe(DUPLICATE_STUDENT_CODE_MESSAGE);
+    expect(result.current.form.formState.errors.email).toBeUndefined();
+    expect(result.current.errorMessage).toBe(DUPLICATE_STUDENT_CODE_MESSAGE);
+  });
+
+  it("falls back to generic create error message on unexpected server failures", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mockFetch((url, init) => {
+      if (url.endsWith("/v1/master-data")) {
+        return envelope({ roles: [], typeCourses: [], prefixes: [], newsCategories: [], fields: [], categories: [], projectTypes: [] });
+      }
+      if (url.endsWith("/v1/students") && init?.method === "POST") {
+        return envelope({ message: "server error" }, 500);
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    const { result } = renderHook(() => useCreateStudentController(3), { wrapper });
+    act(() => {
+      result.current.form.setValue("prefixID", 1);
+      result.current.form.setValue("firstNameTh", "สมชาย");
+      result.current.form.setValue("lastNameTh", "ใจดี");
+      result.current.form.setValue("firstNameEn", "Somchai");
+      result.current.form.setValue("lastNameEn", "Jaidee");
+      result.current.form.setValue("studentCode", "64000000001");
+      result.current.form.setValue("email", "student@example.com");
+    });
+
+    await act(async () => {
+      await result.current.form.handleSubmit(result.current.onSubmit)();
+    });
+
+    expect(result.current.isError).toBe(true);
+    expect(result.current.errorMessage).toBe("ไม่สามารถเพิ่มข้อมูลนักศึกษาได้");
+    expect(result.current.form.formState.errors.email).toBeUndefined();
+  });
+});
+
+describe("update student controller", () => {
+  it("shows duplicate email error when updating a student to an existing email", async () => {
+    mockFetch((url, init) => {
+      if (url.endsWith("/v1/master-data")) {
+        return envelope({ roles: [], typeCourses: [], prefixes: [], newsCategories: [], fields: [], categories: [], projectTypes: [] });
+      }
+      if (url.endsWith("/v1/students/4") && init?.method === "PATCH") {
+        return new Response(
+          JSON.stringify({
+            status: 409,
+            data: null,
+            msg: "A student with this email already exists",
+            err: "DUPLICATE_DATA_ERROR",
+          }),
+          { status: 409, headers: { "content-type": "application/json" } },
+        );
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    const { result } = renderHook(
+      () =>
+        useUpdateStudentController(3, {
+          ...student,
+          prefix: { id: 1, nameTh: "นาย", shortNameEn: "Mr." },
+          firstNameEn: "Somchai",
+          lastNameEn: "Jaidee",
+          nickName: "ชาย",
+          student: {
+            ...student.student,
+            facebook: "",
+            linkedin: "",
+            instagram: "",
+            github: "",
+          },
+        }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.form.setValue("email", "existing@example.com");
+    });
+
+    await act(async () => {
+      await result.current.form.handleSubmit(result.current.onSubmit)();
+    });
+
+    expect(result.current.form.formState.errors.email?.message).toBe(DUPLICATE_EMAIL_MESSAGE);
+    expect(result.current.isError).toBe(true);
+    expect(result.current.errorMessage).toBe(DUPLICATE_EMAIL_MESSAGE);
   });
 });
 

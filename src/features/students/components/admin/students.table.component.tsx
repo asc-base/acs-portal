@@ -296,6 +296,7 @@ const StudentTableComponents = ({ students, onSort, sortBy, orderBy, control, wa
       <UploadProgressModal
         isOpen={csvUpload.uploadStatus !== null}
         status={csvUpload.uploadStatus ?? "loading"}
+        description={csvUpload.uploadErrorDescription}
         onClose={csvUpload.closeUploadProgress}
         onConfirm={csvUpload.confirmUpload}
         onRetry={csvUpload.retryUpload}

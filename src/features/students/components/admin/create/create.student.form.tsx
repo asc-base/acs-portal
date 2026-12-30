@@ -46,6 +46,7 @@ export const CreateStudentForm: FC<FormProfessorsProps> = ({ classBookID }) => {
     handleCancel,
     confirmModal,
     isError,
+    errorMessage,
     isPending,
     onSubmit,
     handleCloseError,
@@ -64,7 +65,7 @@ export const CreateStudentForm: FC<FormProfessorsProps> = ({ classBookID }) => {
           onClose={handleCloseError}
           sx={{ width: "100%" }}
         >
-          ไม่สามารถเพิ่มข้อมูลนักศึกษาได้
+          {errorMessage || "ไม่สามารถเพิ่มข้อมูลนักศึกษาได้"}
         </Alert>
       </Snackbar>
       {isMasterDataPending && <Alert severity="info">กำลังโหลดตัวเลือกคำนำหน้า...</Alert>}

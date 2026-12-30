@@ -12,7 +12,12 @@ import {
 } from "@/features/students/schema/student";
 import type { UpdateStudentFormInput } from "@/features/students/schema/student";
 import { changedFields } from "@/shared/lib/changed-fields";
-import { DUPLICATE_EMAIL_MESSAGE, isDuplicateEmailError } from "@/shared/lib/http";
+import {
+  DUPLICATE_EMAIL_MESSAGE,
+  DUPLICATE_STUDENT_CODE_MESSAGE,
+  isDuplicateEmailError,
+  isDuplicateStudentCodeError,
+} from "@/shared/lib/http";
 
 const formValues = (student: IStudent): UpdateStudentFormInput => ({
   prefixID: student.prefix?.id ?? null,
@@ -36,7 +41,7 @@ export function useUpdateStudentController(classBookID: number, student: IStuden
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [croppingFile, setCroppingFile] = useState<File | null>(null);
   const [focalPoint, setFocalPoint] = useState<{ x: number; y: number } | null>(null);
-  const [isError, setIsError] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const [confirmModal, setConfirmModal] = useState<ConfirmModalProps | null>(null);
   const form = useForm<UpdateStudentFormInput>({
     resolver: zodResolver(UpdateStudentFormSchema),
@@ -69,7 +74,7 @@ export function useUpdateStudentController(classBookID: number, student: IStuden
   };
 
   const onSubmit: SubmitHandler<UpdateStudentFormInput> = async (data) => {
-    setIsError(false);
+    setErrorMessage("");
     try {
       const changed = changedFields(data, formValues(student));
       const request = UpdateStudentRequestSchema.parse({
@@ -109,10 +114,20 @@ export function useUpdateStudentController(classBookID: number, student: IStuden
     } catch (error) {
       if (isDuplicateEmailError(error)) {
         form.setError("email", { type: "server", message: DUPLICATE_EMAIL_MESSAGE }, { shouldFocus: true });
+        setErrorMessage(DUPLICATE_EMAIL_MESSAGE);
+        return;
+      }
+      if (isDuplicateStudentCodeError(error)) {
+        form.setError(
+          "studentCode",
+          { type: "server", message: DUPLICATE_STUDENT_CODE_MESSAGE },
+          { shouldFocus: true },
+        );
+        setErrorMessage(DUPLICATE_STUDENT_CODE_MESSAGE);
         return;
       }
       console.error("Update Student Error:", error);
-      setIsError(true);
+      setErrorMessage("ไม่สามารถบันทึกข้อมูลได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง");
     }
   };
 
@@ -132,9 +147,10 @@ export function useUpdateStudentController(classBookID: number, student: IStuden
     handleCropCancel,
     handleCancel,
     confirmModal,
-    isError,
+    isError: Boolean(errorMessage),
+    errorMessage,
     isPending: updateStudent.isPending,
     onSubmit,
-    handleCloseError: () => setIsError(false),
+    handleCloseError: () => setErrorMessage(""),
   };
 }
