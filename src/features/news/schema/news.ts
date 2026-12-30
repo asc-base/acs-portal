@@ -93,21 +93,23 @@ const OptionalDateSchema = z
   })
   .optional();
 
-function validateNewsDateRange(
-  data: { startDate: string; dueDate?: string },
-  ctx: z.RefinementCtx,
-) {
-  if (!data.dueDate || !data.startDate) return;
+function hasValidNewsDateRange(data: { startDate?: unknown; dueDate?: unknown }) {
+  if (typeof data.startDate !== "string" || typeof data.dueDate !== "string") {
+    return true;
+  }
+  if (!data.startDate || !data.dueDate) return true;
   const start = dayjs(data.startDate);
   const due = dayjs(data.dueDate);
-  if (start.isValid() && due.isValid() && due.isBefore(start, "day")) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["dueDate"],
-      message: "วันที่สิ้นสุดต้องไม่น้อยกว่าวันที่เริ่มต้น",
-    });
-  }
+  return !(start.isValid() && due.isValid() && due.isBefore(start, "day"));
 }
+
+const newsDateRangeParams = {
+  path: ["dueDate"],
+  message: "วันที่สิ้นสุดต้องไม่น้อยกว่าวันที่เริ่มต้น",
+  when(payload: { value: unknown }) {
+    return typeof payload.value === "object" && payload.value !== null;
+  },
+};
 
 export const CreateNewsSchema = z.object({
   title: z.string().min(1, "กรุณากรอกหัวข้อ"),
@@ -129,7 +131,7 @@ export const CreateNewsSchema = z.object({
   thumbnailImage: z.file().optional(),
   additionalImages: z.array(z.file()).max(10).optional(),
   ...FocalPointSchema.shape,
-}).strict().superRefine(validateNewsDateRange);
+}).strict().refine(hasValidNewsDateRange, newsDateRangeParams);
 
 export const UpdateNewsSchema = z.object({
   title: z.string(),
@@ -145,7 +147,7 @@ export const UpdateNewsSchema = z.object({
   thumbnail: z.union([z.string().trim().min(1), z.file()]),
   thumbnailImage: z.union([z.string().trim().min(1), z.file()]).optional(),
   ...FocalPointSchema.shape,
-}).strict().superRefine(validateNewsDateRange);
+}).strict().refine(hasValidNewsDateRange, newsDateRangeParams);
 
 export const UpdateNewsPayloadSchema = z.object({
   title: z.string().optional(),
