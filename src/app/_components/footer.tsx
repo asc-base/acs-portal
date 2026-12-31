@@ -13,15 +13,6 @@ interface FooterProps {
 }
 export const Footer = ({ curriculums = [] }: FooterProps) => {
   const { data: masterData } = useMasterData();
-  const newsCategories = [
-    "ANNOUNCEMENT",
-    "STUDENT_ACHIEVEMENT",
-    "STUDENT_ACTIVITY",
-  ]
-    .map((code) =>
-      masterData?.newsCategories.find((category) => category.code === code),
-    )
-    .filter((category) => category !== undefined);
   const linkIcons = [
     {
       icon: <FacebookIcon />,
@@ -94,7 +85,7 @@ export const Footer = ({ curriculums = [] }: FooterProps) => {
             <h4 className="text-secondary01 font-bold whitespace-nowrap">
               ข่าวสารและกิจกรรม
             </h4>
-            {newsCategories.map((category) => (
+            {masterData?.newsCategories.map((category) => (
               <Link
                 key={category.id}
                 href={`/news?category=${encodeURIComponent(category.name)}&page=1&pageSize=12&newsCategoryId=${category.id}`}
