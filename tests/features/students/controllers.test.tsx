@@ -376,7 +376,14 @@ describe("update student controller", () => {
       () =>
         useUpdateStudentController(3, {
           ...student,
-          prefix: { id: 1, nameTh: "นาย", shortNameEn: "Mr." },
+          prefix: {
+            id: 1,
+            sequence: 1,
+            nameTh: "นาย",
+            nameEn: "Mr.",
+            shortNameTh: "นาย",
+            shortNameEn: "Mr.",
+          },
           firstNameEn: "Somchai",
           lastNameEn: "Jaidee",
           nickName: "ชาย",
