@@ -185,11 +185,45 @@ describe("professor request and query schemas", () => {
       }).rows,
     ).toEqual([row]);
     expect(
+      ProfessorPageSchema.parse({
+        rows: [row],
+        totalRecords: 1,
+        page: 1,
+        pageSize: null,
+      }),
+    ).toEqual({
+      rows: [row],
+      totalRecords: 1,
+      page: 1,
+      pageSize: null,
+    });
+    expect(
+      ProfessorPageSchema.parse({
+        rows: [],
+        totalRecords: 0,
+        page: 1,
+        pageSize: null,
+      }),
+    ).toEqual({
+      rows: [],
+      totalRecords: 0,
+      page: 1,
+      pageSize: null,
+    });
+    expect(
       ProfessorPageSchema.safeParse({
         rows: [row],
         totalRecords: "1",
         page: 1,
         pageSize: 10,
+      }).success,
+    ).toBe(false);
+    expect(
+      ProfessorPageSchema.safeParse({
+        rows: [row],
+        totalRecords: 1,
+        page: 1,
+        pageSize: "10",
       }).success,
     ).toBe(false);
   });

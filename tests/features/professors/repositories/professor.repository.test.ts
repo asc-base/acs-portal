@@ -82,6 +82,39 @@ describe("professor profile response parsing", () => {
     await expect(repository.getProfessorById("9")).rejects.toThrow();
   });
 
+  it("parses an unpaginated list response when pageSize is null", async () => {
+    const http = new HttpHelper("https://example.test");
+    const get = vi.spyOn(http, "get").mockResolvedValue({
+      data: { rows: [professor], totalRecords: 1, page: 1, pageSize: null },
+      status: 200,
+      statusCode: 200,
+    });
+    const repository = new ProfessorRepository("https://example.test", http);
+
+    const result = await repository.getProfessors({});
+    expect(get).toHaveBeenCalledWith("/v1/professors");
+    expect(result.data).toEqual({
+      rows: [professor],
+      totalRecords: 1,
+      page: 1,
+      pageSize: null,
+    });
+  });
+
+  it("parses an empty unpaginated list response when pageSize is null", async () => {
+    const http = new HttpHelper("https://example.test");
+    vi.spyOn(http, "get").mockResolvedValue({
+      data: { rows: [], totalRecords: 0, page: 1, pageSize: null },
+      status: 200,
+      statusCode: 200,
+    });
+    const repository = new ProfessorRepository("https://example.test", http);
+
+    await expect(repository.getProfessors({})).resolves.toMatchObject({
+      data: { rows: [], totalRecords: 0, page: 1, pageSize: null },
+    });
+  });
+
   it("rejects invalid list pagination at the repository boundary", async () => {
     const http = new HttpHelper("https://example.test");
     vi.spyOn(http, "get").mockResolvedValue({

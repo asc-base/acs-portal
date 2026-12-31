@@ -115,6 +115,55 @@ describe("public professor personnel sections", () => {
     );
   });
 
+  it("renders all rows without pagination when pageSize is null and handles empty lists", () => {
+    render(
+      <ProfessorsListComponent
+        academics={{
+          rows: [profile(1, "อาจารย์"), profile(2, "อาจารย์สอง")],
+          totalRecords: 2,
+          page: 1,
+          pageSize: null,
+        }}
+        staff={{
+          rows: [],
+          totalRecords: 0,
+          page: 1,
+          pageSize: null,
+        }}
+      />,
+    );
+    const teachers = screen.getByRole("region", { name: "อาจารย์" });
+    const staff = screen.getByRole("region", {
+      name: "เจ้าหน้าที่ประจำหลักสูตร",
+    });
+    expect(within(teachers).getByRole("link", { name: /อาจารย์สอง/ })).toBeTruthy();
+    expect(within(teachers).queryByRole("navigation")).toBeNull();
+    expect(within(staff).queryByRole("navigation")).toBeNull();
+    expect(within(staff).getByText("ไม่พบข้อมูลเจ้าหน้าที่ประจำหลักสูตรในขณะนี้")).toBeTruthy();
+  });
+
+  it("hides pagination when pageSize is zero", () => {
+    render(
+      <ProfessorsListComponent
+        academics={{
+          rows: [profile(1, "อาจารย์")],
+          totalRecords: 2,
+          page: 1,
+          pageSize: 0,
+        }}
+        staff={{
+          rows: [],
+          totalRecords: 0,
+          page: 1,
+          pageSize: 0,
+        }}
+      />,
+    );
+    const teachers = screen.getByRole("region", { name: "อาจารย์" });
+    expect(within(teachers).getByRole("link", { name: /อาจารย์/ })).toBeTruthy();
+    expect(within(teachers).queryByRole("navigation")).toBeNull();
+  });
+
   it("requests separately filtered pages on the server", async () => {
     const data = { rows: [], totalRecords: 0, page: 1, pageSize: 12 };
     mocks.getProfessors.mockResolvedValue(data);
