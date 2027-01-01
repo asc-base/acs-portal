@@ -48,6 +48,7 @@ export const StudentUpdateForm = ({ classBookID, student }: StudentUpdateFormPro
     handleCancel,
     confirmModal,
     isError,
+    errorMessage,
     isPending,
     onSubmit,
     handleCloseError,
@@ -66,7 +67,7 @@ export const StudentUpdateForm = ({ classBookID, student }: StudentUpdateFormPro
           onClose={handleCloseError}
           sx={{ width: "100%" }}
         >
-          ไม่สามารถบันทึกข้อมูลได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง
+          {errorMessage || "ไม่สามารถบันทึกข้อมูลได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง"}
         </Alert>
       </Snackbar>
       {isMasterDataPending && <Alert severity="info">กำลังโหลดตัวเลือกคำนำหน้า...</Alert>}

@@ -153,11 +153,63 @@ export class HttpHelper {
 export default HttpHelper;
 
 export const DUPLICATE_EMAIL_MESSAGE = "อีเมลนี้มีอยู่ในระบบแล้ว กรุณาใช้อีเมลอื่น";
+export const DUPLICATE_STUDENT_CODE_MESSAGE = "รหัสนักศึกษานี้มีอยู่ในระบบแล้ว กรุณาตรวจสอบอีกครั้ง";
+
+type ApiErrorBody = {
+  err?: unknown;
+  field?: unknown;
+  msg?: unknown;
+  message?: unknown;
+  data?: unknown;
+};
+
+function getApiErrorData(error: unknown): ApiErrorBody | undefined {
+  if (!(error instanceof HttpError)) return undefined;
+  if (!error.data || typeof error.data !== "object") return undefined;
+  return error.data as ApiErrorBody;
+}
+
+function getApiErrorMessage(data: ApiErrorBody | undefined): string {
+  const nested =
+    data?.data && typeof data.data === "object"
+      ? (data.data as { msg?: unknown; message?: unknown })
+      : undefined;
+  return [data?.msg, data?.message, nested?.msg, nested?.message]
+    .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+    .join(" ");
+}
+
+export function isDuplicateApiError(error: unknown): boolean {
+  if (!(error instanceof HttpError)) return false;
+  const data = getApiErrorData(error);
+  return error.status === 409 || data?.err === "DUPLICATE_DATA_ERROR";
+}
 
 export function isDuplicateEmailError(error: unknown): boolean {
-  if (!(error instanceof HttpError)) return false;
-  const data = error.data as { err?: unknown; field?: unknown } | undefined;
-  if (data?.err !== "DUPLICATE_DATA_ERROR") return false;
-  if (typeof data.field === "string") return data.field === "email";
-  return error.status === 400;
+  if (!isDuplicateApiError(error)) return false;
+  const data = getApiErrorData(error);
+  if (typeof data?.field === "string") {
+    const field = data.field.toLowerCase();
+    return field === "email" || field.endsWith(".email");
+  }
+  const message = getApiErrorMessage(data).toLowerCase();
+  if (message) {
+    return message.includes("email") || message.includes("อีเมล");
+  }
+  return error instanceof HttpError && (error.status === 400 || error.status === 409);
+}
+
+export function isDuplicateStudentCodeError(error: unknown): boolean {
+  if (!isDuplicateApiError(error)) return false;
+  const data = getApiErrorData(error);
+  if (typeof data?.field === "string") {
+    const field = data.field.toLowerCase();
+    return field === "studentcode" || field.endsWith(".studentcode");
+  }
+  const message = getApiErrorMessage(data).toLowerCase();
+  return (
+    message.includes("studentcode") ||
+    message.includes("student code") ||
+    message.includes("รหัสนักศึกษา")
+  );
 }
