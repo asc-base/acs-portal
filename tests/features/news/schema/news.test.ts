@@ -55,6 +55,19 @@ describe("CreateNewsSchema", () => {
     expect(sameDay.success).toBe(true);
   });
 
+  it("still reports dueDate range errors even before thumbnail is uploaded", () => {
+    const result = CreateNewsSchema.safeParse({
+      ...createInput,
+      thumbnail: undefined,
+      startDate: "2026-12-21T08:00:00.000Z",
+      dueDate: "2026-12-14T08:00:00.000Z",
+    });
+    expect(result.success).toBe(false);
+    expect(
+      result.error?.issues.find((issue) => issue.path[0] === "dueDate")?.message,
+    ).toBe("วันที่สิ้นสุดต้องไม่น้อยกว่าวันที่เริ่มต้น");
+  });
+
   it.each([undefined, null])("shows the required image message for %s", (thumbnail) => {
     const result = CreateNewsSchema.safeParse({ ...createInput, thumbnail });
     expect(result.error?.issues.find((issue) => issue.path[0] === "thumbnail")?.message)
